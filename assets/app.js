@@ -19,7 +19,7 @@ function fmt(n){return Number(n).toLocaleString('en-IN')}
 
 /* ---------- mantras ---------- */
 var M=[
- {id:'radha',n:'Radha Naam',d:'राधे राधे',t:'Radhe Radhe',mean:'The beloved name of Shri Radha, queen of Vrindavan, dear to Krishna.',use:'Devotion, prem bhakti, daily naam jap.',slug:'radha-naam-jap-counter'},
+ {id:'radha',n:'Radha Naam',d:'राधे राधे',t:'Radhe Radhe',mean:'The beloved name of Shri Radha, queen of Vrindavan, dear to Krishna.',use:'Devotion, prem bhakti, daily naam japa.',slug:'radha-naam-jap-counter'},
  {id:'ram',n:'Ram Naam',d:'श्री राम जय राम जय जय राम',t:'Shri Ram Jai Ram Jai Jai Ram',mean:'The taraka mantra praising Lord Ram, the ideal of dharma.',use:'Courage, steadiness, protection and peace.',slug:'ram-naam-jap-counter'},
  {id:'shiva',n:'Om Namah Shivaya',d:'ॐ नमः शिवाय',t:'Om Namah Shivaya',mean:'"I bow to Shiva, the auspicious one" – the panchakshari mantra.',use:'Inner calm, surrender, Monday and Shivaratri sadhana.',slug:'om-namah-shivaya-counter'},
  {id:'hare',n:'Hare Krishna',d:'हरे कृष्ण हरे कृष्ण कृष्ण कृष्ण हरे हरे । हरे राम हरे राम राम राम हरे हरे',t:'Hare Krishna Hare Krishna Krishna Krishna Hare Hare, Hare Rama Hare Rama Rama Rama Hare Hare',mean:'The 16-name maha-mantra, calling upon Hari, Krishna and Rama.',use:'Kirtan, congregational chanting, joy.',slug:'hare-krishna-counter'},
