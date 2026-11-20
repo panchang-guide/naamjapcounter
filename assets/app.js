@@ -693,6 +693,7 @@ function applyLanguage(lang) {
   });
 
   applyExtra(lang);
+  if (typeof applySiteLanguage === "function") applySiteLanguage(lang);
 
   // Tab buttons
   $$('.tab').forEach(function(tb) {
@@ -719,5 +720,118 @@ document.addEventListener('click', function(e) {
 setTimeout(function() {
   applyLanguage(currentLang);
 }, 10);
+
+
+
+/* === Extended Bilingual UI Dictionary (Default EN, Toggleable HI) === */
+var SITE_HI_EXACT = {
+  'Naam Japa Counter': 'नाम जप काउंटर',
+  'Counters ▾': 'काउंटर ▾',
+  'Mantras ▾': 'मंत्र ▾',
+  'Tools ▾': 'उपकरण ▾',
+  'Guides ▾': 'गाइड ▾',
+  'Blog': 'ब्लॉग',
+  'Contact': 'संपर्क',
+  'Contact Us': 'संपर्क करें',
+  'About Us': 'हमारे बारे में',
+  'Privacy Policy': 'गोपनीयता नीति',
+  'Terms & Conditions': 'नियम व शर्तें',
+  'Company': 'जानकारी',
+  'Mantras': 'मंत्र',
+  'Tools': 'उपकरण',
+  'Guides': 'गाइड',
+  'Japa Counter Online': 'ऑनलाइन जप काउंटर',
+  'Mantra Counter Online': 'ऑनलाइन मंत्र काउंटर',
+  'Mala Counter / Digital Mala': 'डिजिटल माला काउंटर',
+  'Chanting Counter Online': 'ऑनलाइन जाप काउंटर',
+  '108 Japa Counter Online': '१०८ जप काउंटर ऑनलाइन',
+  'Naam Japa Counter App': 'नाम जप काउंटर ऐप',
+  'Radha Naam Japa Counter': 'राधा नाम जप काउंटर',
+  'Ram Naam Japa Counter': 'राम नाम जप काउंटर',
+  'Om Namah Shivaya Counter': 'ॐ नमः शिवाय काउंटर',
+  'Hare Krishna Counter': 'हरे कृष्ण काउंटर',
+  'Hare Krishna Maha Mantra Counter': 'हरे कृष्ण महामंत्र काउंटर',
+  'Om Gam Ganapataye Namaha': 'ॐ गं गणपतये नमः',
+  'Hanuman Mantra Counter': 'हनुमान मंत्र काउंटर',
+  'Hanuman Mantra Chanting Counter': 'हनुमान मंत्र जाप काउंटर',
+  'Gayatri Mantra Counter': 'गायत्री मंत्र काउंटर',
+  'Gayatri Mantra Counter Online': 'गायत्री मंत्र काउंटर ऑनलाइन',
+  'Maha Mrityunjaya Counter': 'महामृत्युंजय मंत्र काउंटर',
+  'Om Mantra Counter': 'ॐ मंत्र काउंटर',
+  'Om Mani Padme Hum': 'ॐ मणि पद्मे हुम्',
+  'Waheguru Simran Counter': 'वाहेगुरु सिमरन काउंटर',
+  'Brahma Muhurta Time Tomorrow': 'कल का ब्रह्म मुहूर्त समय',
+  'Brahma Muhurta Calculator': 'ब्रह्म मुहूर्त कैलकुलेटर',
+  'Mantra Calculator': 'मंत्र कैलकुलेटर',
+  'Mantra & Sankalp Calculator': 'मंत्र व संकल्प कैलकुलेटर',
+  'Sama Vritti Pranayama': 'सम वृत्ति प्राणायाम',
+  'Sama Vritti Pranayama Timer': 'सम वृत्ति प्राणायाम टाइमर',
+  '108 Pradakshina Card': '१०८ प्रदक्षिणा कार्ड',
+  '108 Pradakshina Counter': '१०८ प्रदक्षिणा काउंटर',
+  '1 to 108 Counting Chart': '१ से १०८ गिनती चार्ट',
+  'How To Do Naam Japa': 'नाम जप कैसे करें',
+  'Japa Mala: 108 Beads Meaning': '१०८ मनकों की माला का महत्व',
+  'Radha Rani Ke Naam': 'राधा रानी के नाम',
+  'Free Online Naam Japa Counter': 'निःशुल्क ऑनलाइन नाम जप काउंटर',
+  'Naam Japa Counter – 108 Mala Counter': 'नाम जप काउंटर – १०८ माला काउंटर',
+  '🪔 Free • No login • Works offline • Mobile ready': '🪔 निःशुल्क • बिना लॉगिन • ऑफ़लाइन चलता है • मोबाइल के लिए',
+  '🙏 Start Japa Now': '🙏 अभी जाप शुरू करें',
+  '📖 How to do naam japa': '📖 नाम जप कैसे करें',
+  'beads in one round': 'एक माला में मनके',
+  'ready mantras': 'तैयार मंत्र',
+  'sadhana tools': 'साधना उपकरण',
+  'Mantra Calculator, Brahma Muhurta Time & More': 'मंत्र कैलकुलेटर, ब्रह्म मुहूर्त समय व अन्य उपकरण',
+  'What Is a Naam Japa Counter?': 'नाम जप काउंटर क्या है?',
+  'How to Use the Online Naam Japa Counter': 'ऑनलाइन नाम जप काउंटर का उपयोग कैसे करें',
+  'Understanding the 108 Japa Mala': '१०८ जप माला को समझें',
+  'Why Is Japa Often Counted 108 Times?': 'जाप अक्सर १०८ बार क्यों गिना जाता है?',
+  'What Can You Count With a Naam Japa Counter?': 'नाम जप काउंटर से आप क्या गिन सकते हैं?',
+  'Why Use a Digital Naam Japa Counter?': 'डिजिटल नाम जप काउंटर क्यों उपयोग करें?',
+  'Digital Japa Counter vs Traditional Mala': 'डिजिटल जप काउंटर बनाम पारंपरिक माला',
+  'Tips for Maintaining a Regular Naam Japa Practice': 'नियमित नाम जप अभ्यास के लिए सुझाव',
+  'Frequently Asked Questions': 'अक्सर पूछे जाने वाले प्रश्न',
+  'Frequently asked questions': 'अक्सर पूछे जाने वाले प्रश्न',
+  'FAQs': 'अक्सर पूछे जाने वाले प्रश्न',
+  'Begin Your Naam Japa Practice': 'अपना नाम जप अभ्यास शुरू करें',
+  'More Spiritual Tools': 'अन्य आध्यात्मिक उपकरण',
+  'Festival Guides, Vrat Dates & Japa Plans': 'त्योहार गाइड, व्रत तिथियाँ और जप योजनाएं',
+  'Beloved Names Of Shri Radha': 'श्री राधा रानी के प्रिय नाम',
+  'Keep exploring': 'और देखें',
+  'Calculate': 'गणना करें',
+  'Print': 'प्रिंट करें',
+  'Copy': 'कॉपी करें',
+  'Start': 'शुरू करें',
+  'Stop': 'रोकें',
+  'Reset': 'रीसेट करें'
+};
+
+function applySiteLanguage(lang) {
+  var hi = (lang === 'hi');
+  document.documentElement.setAttribute('lang', hi ? 'hi' : 'en');
+  document.body.classList.toggle('lang-hi', hi);
+
+  var selectors = [
+    'header nav a', 'header nav button', 'footer a', 'footer .fh',
+    '.hero .badge', '.hero h1', '.hero .cta-row a', '.hero-stats span',
+    '.pagehero h1', 'section h2', 'section h3', '.btn'
+  ];
+  var nodes = document.querySelectorAll(selectors.join(','));
+  nodes.forEach(function(el) {
+    if (el.id === 'langBtn' || el.id === 'themeBtn' || el.id === 'menuBtn' ||
+        el.id === 'undoBtn' || el.id === 'resetBtn' || el.id === 'focusBtn' ||
+        el.id === 'shareBtn' || el.id === 'chantLoopBtn' || el.id === 'ambientDroneBtn') return;
+    if (el.children.length > 0) return;
+    var orig = el.getAttribute('data-en-ui');
+    if (orig === null) {
+      orig = el.textContent.trim();
+      if (SITE_HI_EXACT[orig]) {
+        el.setAttribute('data-en-ui', orig);
+      } else {
+        return;
+      }
+    }
+    el.textContent = hi ? (SITE_HI_EXACT[orig] || orig) : orig;
+  });
+}
 
 })();
