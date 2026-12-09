@@ -1,6 +1,10 @@
 (function(){
 'use strict';
 var DUMMY=document.createElement('div');
+var currentLang='en';
+var PAGE_HI=/^\/hi(?:\/|\/index\.html)?$/.test(location.pathname);
+try{var savedLang=localStorage.getItem('njs_lang');if(savedLang==='hi'||savedLang==='en')currentLang=savedLang}catch(e){}
+if(PAGE_HI)currentLang='hi';
 var $=function(s,r){return (r||document).querySelector(s)||DUMMY};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
 var HAS_COUNTER=!!document.getElementById('tapBtn');
@@ -13,8 +17,8 @@ var S={
   mantra:'radha',counts:{},days:{},life:0,target:108,
   sound:true,malaBell:true,soundType:'bead',volume:0.75,
   vib:true,wake:false,autoNextMala:true,tapVoice:false,
-  malaStyle:'rudraksha',theme:'dark',goal:108,
-  custom:{deva:'',tr:'My mantra'},prad:[]
+  malaStyle:'rudraksha',theme:'ivory',goal:108, quiet:false,large:false,hideCount:false, fav:[], history:{}, undoDays:{}, written:{}, plans:[], journal:{},
+  practiceView:'mala',intention:'',devanagariDigits:false,showRemaining:false, custom:{deva:'',tr:'My mantra'},prad:[]
 };
 try{
   var raw=localStorage.getItem(KEY);
@@ -31,10 +35,15 @@ if(typeof S.autoNextMala!=='boolean') S.autoNextMala=true;
 if(typeof S.tapVoice!=='boolean') S.tapVoice=false;
 if(typeof S.wake!=='boolean') S.wake=false;
 
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var storageFailed=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageFailed=false}catch(e){storageFailed=true}var w=document.getElementById('storageWarning');if(w)w.hidden=!storageFailed;}
+function syncLedger(){if(storageFailed)return;try{var o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o.life==='number'){['counts','days','life','history','undoDays','written','plans','journal'].forEach(function(k){if(o[k]!==undefined)S[k]=o[k]})}}catch(e){}}
+function countRecord(id,n){var k=today();S.history[id]=S.history[id]||{};S.history[id][k]=(S.history[id][k]||0)+n;S.undoDays[id]=S.undoDays[id]||[];var a=S.undoDays[id],last=a[a.length-1];if(last&&last.day===k)last.n+=n;else a.push({day:k,n:n});S.counts[id]=(S.counts[id]||0)+n;S.days[k]=(S.days[k]||0)+n;S.life+=n;}
+function t2(en,hi){return currentLang==='hi'?hi:en}
+function tx(en){return window.NJSLocale?window.NJSLocale.t(en,currentLang):en}
 function ymd(d){var y=d.getFullYear(),m=('0'+(d.getMonth()+1)).slice(-2),dd=('0'+d.getDate()).slice(-2);return y+'-'+m+'-'+dd}
 function today(){return ymd(new Date())}
-function fmt(n){return Number(n).toLocaleString('en-IN')}
+function fmt(n){return Number(n).toLocaleString(S.devanagariDigits?'hi-IN-u-nu-deva':'en-IN')}
 
 /* ---------- mantras with mantra-specific audio profiles ---------- */
 var M=[
@@ -42,7 +51,7 @@ var M=[
  {id:'ram',n:'Ram Naam',d:'श्री राम जय राम जय जय राम',t:'Shri Ram Jai Ram Jai Jai Ram',say:'श्री राम जय राम जय जय राम',freq:130.8,rate:0.88,pitch:0.95,mean:'The taraka mantra praising Lord Ram, the ideal of dharma.',use:'Courage, steadiness, protection and peace.',slug:'ram-naam-jap-counter'},
  {id:'shiva',n:'Om Namah Shivaya',d:'ॐ नमः शिवाय',t:'Om Namah Shivaya',say:'ॐ नमः शिवाय',freq:136.1,rate:0.82,pitch:0.88,mean:'"I bow to Shiva, the auspicious one" – the panchakshari mantra.',use:'Inner calm, surrender, Monday and Shivaratri sadhana.',slug:'om-namah-shivaya-counter'},
  {id:'hare',n:'Hare Krishna',d:'हरे कृष्ण हरे कृष्ण कृष्ण कृष्ण हरे हरे । हरे राम हरे राम राम राम हरे हरे',t:'Hare Krishna Hare Krishna Krishna Krishna Hare Hare, Hare Rama Hare Rama Rama Rama Hare Hare',say:'हरे कृष्ण हरे कृष्ण, कृष्ण कृष्ण हरे हरे, हरे राम हरे राम, राम राम हरे हरे',freq:146.8,rate:0.92,pitch:0.98,mean:'The 16-name maha-mantra, calling upon Hari, Krishna and Rama.',use:'Kirtan, congregational chanting, joy.',slug:'hare-krishna-counter'},
- {id:'krishna',n:'Krishna Mantra',d:'ॐ नमो भगवते वासुदेवाय',t:'Om Namo Bhagavate Vasudevaya',say:'ॐ नमो भगवते वासुदेवाय',freq:144,rate:0.84,pitch:0.94,mean:'Bowing to Bhagavan Vasudeva, the dwelling-place of all beings.',use:'Bhakti, surrender, Vishnu-Krishna sadhana.'},
+ {id:'krishna',n:'Krishna Mantra',d:'ॐ नमो भगवते वासुदेवाय',t:'Om Namo Bhagavate Vasudevaya',say:'ॐ नमो भगवते वासुदेवाय',freq:144,rate:0.84,pitch:0.94,mean:'Bowing to Bhagavan Vasudeva, the dwelling-place of all beings.',use:'Bhakti, surrender, Vishnu-Krishna sadhana.',slug:'vishnu-mantra-counter'},
  {id:'ganesh',n:'Ganesh Mantra',d:'ॐ गं गणपतये नमः',t:'Om Gam Ganapataye Namaha',say:'ॐ गं गणपतये नमः',freq:123.5,rate:0.85,pitch:0.92,mean:'Salutations to Ganapati, remover of obstacles.',use:'New beginnings, studies, Wednesday practice.',slug:'om-gam-ganapataye-namaha-counter'},
  {id:'hanuman',n:'Hanuman Mantra',d:'ॐ हं हनुमते नमः',t:'Om Ham Hanumate Namah',say:'ॐ हं हनुमते नमः',freq:138.6,rate:0.86,pitch:0.90,mean:'Salutations to Hanuman, embodiment of strength and devotion.',use:'Courage, discipline, Tuesday and Saturday practice.',slug:'hanuman-mantra-counter'},
  {id:'gayatri',n:'Gayatri Mantra',d:'ॐ भूर्भुवः स्वः तत्सवितुर्वरेण्यं भर्गो देवस्य धीमहि धियो यो नः प्रचोदयात्',t:'Om Bhur Bhuvah Svah Tat Savitur Varenyam Bhargo Devasya Dhimahi Dhiyo Yo Nah Prachodayat',say:'ॐ भूर्भुवः स्वः, तत्सवितुर्वरेण्यं, भर्गो देवस्य धीमहि, धियो यो नः प्रचोदयात्',freq:128,rate:0.82,pitch:0.95,mean:'A Rig Vedic prayer to the Sun-divinity for illumination of the intellect.',use:'Clarity, sandhya vandana at sunrise, noon and sunset.',slug:'gayatri-mantra-counter'},
@@ -50,6 +59,16 @@ var M=[
  {id:'om',n:'Om',d:'ॐ',t:'Om (Aum)',say:'ओम',freq:136.1,rate:0.70,pitch:0.82,mean:'The primordial sound, the seed of all mantras.',use:'Meditation, pranayama, beginning and ending practice.',slug:'om-mantra-counter'},
  {id:'mani',n:'Om Mani Padme Hum',d:'ॐ मणि पद्मे हूँ',t:'Om Mani Padme Hum',say:'ॐ मणि पद्मे हुम्',freq:132,rate:0.80,pitch:0.90,mean:'The six-syllable mantra of compassion associated with Avalokiteshvara in Tibetan Buddhism.',use:'Compassion practice, Buddhist mala and prayer-wheel traditions.',slug:'om-mani-padme-hum-counter'},
  {id:'wahe',n:'Waheguru',d:'ਵਾਹਿਗੁਰੂ • वाहेगुरु',t:'Waheguru',say:'वाहेगुरु',freq:110,rate:0.82,pitch:0.90,mean:'"Wonderful Lord" – the Sikh name for the Divine used in simran.',use:'Simran, gratitude and remembrance.',slug:'waheguru-simran-counter'},
+ {"id": "sitaram", "n": "Sita Ram Naam", "d": "सीता राम", "t": "Sita Ram", "say": "सीता राम", "freq": 136.1, "rate": 0.85, "pitch": 0.95, "mean": "Remembrance of Sita and Rama together.", "use": "Personal remembrance according to your tradition.", "slug": "sita-ram-naam-jap-counter"},
+ {"id": "narayana", "n": "Om Namo Narayanaya", "d": "ॐ नमो नारायणाय", "t": "Om Namo Narayanaya", "say": "ॐ नमो नारायणाय", "freq": 136.1, "rate": 0.85, "pitch": 0.95, "mean": "Salutations to Narayana.", "use": "Personal remembrance according to your tradition.", "slug": "narayana-mantra-counter"},
+ {"id": "durga", "n": "Jai Mata Di", "d": "जय माता दी", "t": "Jai Mata Di", "say": "जय माता दी", "freq": 136.1, "rate": 0.85, "pitch": 0.95, "mean": "A devotional greeting honouring the Divine Mother.", "use": "Personal remembrance according to your tradition.", "slug": "durga-naam-jap-counter"},
+ {"id": "lakshmi", "n": "Shri Mahalakshmi Namah", "d": "श्री महालक्ष्मी नमः", "t": "Shri Mahalakshmi Namah", "say": "श्री महालक्ष्मी नमः", "freq": 136.1, "rate": 0.85, "pitch": 0.95, "mean": "Respectful remembrance of Mahalakshmi.", "use": "Personal remembrance according to your tradition.", "slug": "lakshmi-naam-jap-counter"},
+ {"id": "saraswati", "n": "Jai Maa Saraswati", "d": "जय माँ सरस्वती", "t": "Jai Maa Saraswati", "say": "जय माँ सरस्वती", "freq": 136.1, "rate": 0.85, "pitch": 0.95, "mean": "An invocation honouring Saraswati.", "use": "Personal remembrance according to your tradition.", "slug": "saraswati-naam-jap-counter"},
+ {"id": "shani", "n": "Om Shanaishcharaya Namah", "d": "ॐ शनैश्चराय नमः", "t": "Om Shanaishcharaya Namah", "say": "ॐ शनैश्चराय नमः", "freq": 136.1, "rate": 0.85, "pitch": 0.95, "mean": "Salutations to Shani.", "use": "Personal remembrance according to your tradition.", "slug": "shani-mantra-counter"},
+ {"id": "sai", "n": "Om Sai Ram", "d": "ॐ साईं राम", "t": "Om Sai Ram", "say": "ॐ साईं राम", "freq": 136.1, "rate": 0.85, "pitch": 0.95, "mean": "Remembrance of Sai Baba through a familiar devotional invocation.", "use": "Personal remembrance according to your tradition.", "slug": "sai-baba-naam-jap-counter"},
+ {"id": "navkar", "n": "Jain Navkar Five Salutations", "d": "णमो अरिहंताणं । णमो सिद्धाणं । णमो आयरियाणं । णमो उवज्झायाणं । णमो लोए सव्व साहूणं ।", "t": "Namo Arihantanam, Namo Siddhanam, Namo Ayariyanam, Namo Uvajjhayanam, Namo Loye Savva Sahunam", "say": "णमो अरिहंताणं । णमो सिद्धाणं । णमो आयरियाणं । णमो उवज्झायाणं । णमो लोए सव्व साहूणं ।", "freq": 136.1, "rate": 0.85, "pitch": 0.95, "mean": "The fivefold salutation to the Arihants, Siddhas, Acharyas, Upadhyayas and all Sadhus.", "use": "Personal remembrance according to your tradition.", "slug": "jain-navkar-mantra-counter"},
+ {"id": "radhakrishna", "n": "Radha Krishna Naam", "d": "राधा कृष्ण", "t": "Radha Krishna", "say": "राधा कृष्ण", "freq": 136.1, "rate": 0.85, "pitch": 0.95, "mean": "Remembrance of Shri Radha and Krishna together.", "use": "Personal remembrance according to your tradition.", "slug": "radha-krishna-naam-jap-counter"},
+ {"id": "samb", "n": "Samb Sadashiv", "d": "साम्ब सदाशिव", "t": "Samba Sadashiva", "say": "साम्ब सदाशिव", "freq": 136.1, "rate": 0.85, "pitch": 0.95, "mean": "Remembering Shiva together with Amba.", "use": "Personal remembrance according to your tradition.", "slug": "samb-sadashiv-counter"},
  {id:'custom',n:'Custom ✎',d:'',t:'Your own name or mantra',say:'',freq:136.1,rate:0.88,pitch:0.95,mean:'Type any name or mantra you wish to chant.',use:'Any tradition, any name.'}
 ];
 function mById(id){for(var i=0;i<M.length;i++)if(M[i].id===id)return M[i];return M[0]}
@@ -158,7 +177,7 @@ if(HAS_COUNTER&&beadsG!==DUMMY){
   el('circle',{cx:200,cy:200,r:174,'class':'mala-cord'},beadsG);
   // Subtle decorative knot & tassel at Meru (top)
   var t1=el('path',{d:'M200 14 Q195 7 192 4 M200 14 Q205 7 208 4 M200 14 L200 3',fill:'none',stroke:'#d63c32','stroke-width':'2.2','stroke-linecap':'round'},beadsG);
-  var t2=el('circle',{cx:200,cy:15,r:3.2,fill:'#f6c453'},beadsG);
+  var topBead=el('circle',{cx:200,cy:15,r:3.2,fill:'#f6c453'},beadsG);
   tasselEls.push(t1);
   // Active bead glowing halo
   activeHalo=el('circle',{cx:200,cy:26,r:9,'class':'bead-halo'},beadsG);
@@ -267,14 +286,15 @@ if(chips!==DUMMY){
   });
 }
 
-function cnt(){return S.counts[S.mantra]||0}
+function countId(){return S.mantra==='custom'?(S.customKey||'custom'):S.mantra}
+function cnt(){return S.counts[countId()]||0}
 function tgt(){return S.target>0?S.target:108}
 var lastLit=-1,malaPaused=false;
 
 function render(){
   if(!HAS_COUNTER) return;
   var c=cnt(),pos=c%108,rounds=Math.floor(c/108),lit=(pos===0&&c>0)?108:pos;
-  $('#num').textContent=fmt(c);
+  $('#num').textContent=S.hideCount?'ॐ':fmt(S.showRemaining?Math.max(0,tgt()-c):c); var modeNote=document.getElementById('v3RemainingNote');if(modeNote)modeNote.textContent=S.showRemaining&&!S.hideCount?t2('Tap count shows remaining repetitions to target','काउंटर में लक्ष्य तक शेष जप दिखते हैं'):''; document.body.classList.toggle('hide-jap-count',!!S.hideCount);
   $('#sRounds').textContent=fmt(rounds);
   $('#sPos').textContent=pos;
   var td=S.days[today()]||0;
@@ -314,19 +334,20 @@ function render(){
     ?(fmt(td)+' / '+fmt(S.goal)+' आज का जाप'+(td>=S.goal?' – लक्ष्य पूर्ण 🙏':''))
     :(fmt(td)+' of '+fmt(S.goal)+' chants today'+(td>=S.goal?' – goal reached 🙏':''));
   drawWeek();
-  updateFocusHud();
+  if(typeof refreshPracticeView==='function')refreshPracticeView();
+  updateFocusHud(); if(typeof updateExtras==='function')updateExtras();
 }
 
 function drawWeek(){
   var w=$('#week');if(w===DUMMY)return;
   w.innerHTML='';var max=1,days=[],i,d;
-  for(i=6;i>=0;i--){d=new Date();d.setDate(d.getDate()-i);days.push({k:ymd(d),l:['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()]})}
+  for(i=6;i>=0;i--){d=new Date();d.setDate(d.getDate()-i);days.push({k:ymd(d),l:(currentLang==='hi'?['रवि','सोम','मंगल','बुध','गुरु','शुक्र','शनि']:['Su','Mo','Tu','We','Th','Fr','Sa'])[d.getDay()]})}
   days.forEach(function(x){x.v=S.days[x.k]||0;if(x.v>max)max=x.v});
   days.forEach(function(x){
     var c=document.createElement('div');
     var bar=document.createElement('i');
     bar.style.height=Math.max(4,x.v/max*110)+'px';
-    bar.title=x.v+' chants';
+    bar.title=x.v+t2(' chants',' जप');
     c.appendChild(bar);
     var t=document.createElement('span');t.textContent=x.l;
     c.insertBefore(document.createTextNode(x.v?fmt(x.v):''),bar);
@@ -335,12 +356,12 @@ function drawWeek(){
   var streak=0;d=new Date();if(!(S.days[ymd(d)]>0))d.setDate(d.getDate()-1);
   while(S.days[ymd(d)]>0){streak++;d.setDate(d.getDate()-1)}
   $('#streakTxt').textContent=streak>0
-    ?(currentLang==='hi'?'🔥 '+streak+' दिन की लगातार साधना!':'🔥 '+streak+'-day streak. Keep the flame alive!')
-    :(currentLang==='hi'?'अपनी स्ट्रीक शुरू करने के लिए आज जाप करें।':'Chant today to begin your streak.');
+    ?(currentLang==='hi'?streak+' दिन की साधना':streak+' consecutive days of practice')
+    :(currentLang==='hi'?'जब मन करे, नाम स्मरण करें।':'Begin again whenever you wish.');
 }
 
 function setMantra(id,scroll){
-  S.mantra=id;var m=mById(id);
+  if(scroll&&loopActive)stopChantLoop();if(scroll)syncLedger();S.mantra=id;var m=mById(id);
   $$('.chip').forEach(function(c){
     var on=c.dataset.id===id;
     c.classList.toggle('on',on);
@@ -352,8 +373,8 @@ function setMantra(id,scroll){
   $('#sub').textContent=currentLang==='hi'?'जाप के लिए दबाएं':'tap to chant';
   lastLit=-1;malaPaused=false;
   if(id==='custom'&&scroll){
-    var v=prompt('Type your mantra or name to chant:',S.custom.tr==='My mantra'?'':S.custom.tr);
-    if(v){S.custom={deva:'',tr:v};$('#mTr').textContent=v}
+    var v=prompt(t2('Type your mantra or name to chant:','अपना नाम या मंत्र लिखें:'),S.custom.tr==='My mantra'?'':S.custom.tr);
+    if(v&&v.trim()){v=v.trim().slice(0,200);if(v!==S.custom.tr){S.customKey='custom:'+v;}S.custom={deva:'',tr:v};$('#mTr').textContent=v}
   }
   // If drone is currently playing, gently retune to mantra's sacred frequency
   if(droneActive){startDrone()}
@@ -436,7 +457,7 @@ function toast(m){
 }
 function burst(n){
   var em=['🪷','🌸','✨','🕉️','🌼'];
-  if(!HAS_COUNTER||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(!HAS_COUNTER||S.quiet||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var r=$('.tap').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   for(var i=0;i<n;i++){
     var s=document.createElement('span');s.className='burst';s.textContent=em[i%em.length];
@@ -461,50 +482,40 @@ function tap(ev,fromLoop){
     malaPaused=false;
     $('#sub').textContent=currentLang==='hi'?'जाप के लिए दबाएं':'tap to chant';
   }
-  var c=(S.counts[S.mantra]||0)+1;
-  S.counts[S.mantra]=c;
-  var k=today();S.days[k]=(S.days[k]||0)+1;
-  S.life++;
-  tick();vib(14);spawnTapFloat();
+  if(fromLoop)return; syncLedger();countRecord(countId(),1);var c=cnt();
+  if(!S.quiet){tick();vib(14);}
 
-  if(!fromLoop&&S.tapVoice){
+  if(!fromLoop&&S.tapVoice&&!S.quiet){
     var mm=mById(S.mantra);
     speakMantra(S.mantra==='custom'?S.custom.tr:(mm.say||mm.d||mm.t),mm);
   }
 
   if(c%108===0){
     var rd=c/108;
-    bell();vib([65,45,65,45,140]);
+    if(!S.quiet){bell();vib([65,45,65,45,140]);}
     if(meruEl){meruEl.classList.add('meru-glow');setTimeout(function(){meruEl.classList.remove('meru-glow')},1800)}
-    burst(16);
+
     var msg=S.autoNextMala
       ?(currentLang==='hi'?'🙏 माला '+rd+' पूर्ण ('+fmt(c)+' जाप) • माला '+(rd+1)+' के लिए जारी रखें':'🙏 Mala '+rd+' complete ('+fmt(c)+' chants) • Ready for Mala '+(rd+1))
       :(currentLang==='hi'?'🙏 माला '+rd+' पूर्ण! अगली माला शुरू करने के लिए दबाएं':'🙏 Mala '+rd+' complete! Tap to begin next mala');
-    toast(msg);announceSR(msg);
+    if(!S.hideCount){toast(msg);announceSR(msg);}
     if(!S.autoNextMala&&!fromLoop){
       malaPaused=true;
       $('#sub').textContent=currentLang==='hi'?'माला पूर्ण • आगे बढ़ाएं':'Mala done • Tap for next';
     }
   }
   if(c===S.target){
-    bell();
+    if(!S.quiet&&c%108!==0)bell();
     var smsg=currentLang==='hi'?'🪔 '+fmt(c)+' जाप का संकल्प पूर्ण हुआ!':'🪔 Sankalp of '+fmt(c)+' complete! Offer it with gratitude.';
-    toast(smsg);announceSR(smsg);burst(24);
+    if(!S.hideCount){toast(smsg);announceSR(smsg);}
   }
-  render();save();
+  save();render();
 }
 
 var tb=$('#tapBtn');
 if(tb!==DUMMY){
-  tb.addEventListener('pointerdown',function(e){
-    var r=tb.getBoundingClientRect(),d=Math.max(r.width,r.height)*.4,s=document.createElement('span');
-    s.className='ripple';s.style.width=s.style.height=d+'px';
-    s.style.left=(e.clientX-r.left-d/2)+'px';s.style.top=(e.clientY-r.top-d/2)+'px';
-    tb.appendChild(s);setTimeout(function(){s.remove()},650);
-    ctx();if(S.wake&&!wl)requestWakeLock(true);
-    tap();e.preventDefault();
-  });
-  tb.addEventListener('keydown',function(e){e.stopPropagation()});
+  tb.addEventListener('click',function(e){ctx();if(S.wake&&!wl)requestWakeLock(true);tap()});
+  tb.addEventListener('keydown',function(e){e.stopPropagation();if(e.repeat&&(e.code==='Space'||e.code==='Enter'))e.preventDefault()});
 }
 
 document.addEventListener('keydown',function(e){
@@ -513,7 +524,7 @@ document.addEventListener('keydown',function(e){
     closeNavMenu();
     return;
   }
-  if(!HAS_COUNTER)return;
+  if(!HAS_COUNTER||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.isContentEditable)return;
   var tn=(e.target.tagName||'').toLowerCase();
   if(tn==='input'||tn==='select'||tn==='textarea'||tn==='a'||tn==='summary'||(tn==='button'&&e.target!==tb))return;
   if(e.code==='Space'||e.code==='Enter'){e.preventDefault();ctx();tap()}
@@ -521,24 +532,26 @@ document.addEventListener('keydown',function(e){
 });
 
 function undo(){
-  var c=cnt();if(c<=0)return;
-  S.counts[S.mantra]=c-1;
-  var k=today();if(S.days[k]>0)S.days[k]--;
-  if(S.life>0)S.life--;
+  syncLedger();var c=cnt();if(c<=0)return;
+  var a=S.undoDays[countId()]||[],last=a[a.length-1];
+  if(!last){toast(t2('Older counts have no exact undo date. Use reset to clear the current counter without changing your history.','पुराने जप की तारीख उपलब्ध नहीं है। इतिहास सुरक्षित रखने के लिए रीसेट करें।'));return;}
+  var k=last.day;S.counts[countId()]=c-1;
+  S.days[k]=Math.max(0,(S.days[k]||0)-1);S.history[countId()][k]=Math.max(0,(S.history[countId()][k]||0)-1);
+  if(--last.n===0)a.pop();if(S.life>0)S.life--;
   lastLit=-1;malaPaused=false;
-  render();save();
+  save();render();
 }
 $('#undoBtn').onclick=undo;
 $('#resetBtn').onclick=function(){
-  if(cnt()===0)return;
+  syncLedger();if(cnt()===0)return;
   var q=currentLang==='hi'?'क्या इस मंत्र की गिनती रीसेट करें? आपका दैनिक और आजीवन रिकॉर्ड सुरक्षित रहेगा।':'Reset the count for this mantra? Your daily history and lifetime total are kept.';
-  if(confirm(q)){S.counts[S.mantra]=0;lastLit=-1;malaPaused=false;render();save()}
+  if(confirm(q)){S.counts[countId()]=0;S.undoDays[countId()]=[];lastLit=-1;malaPaused=false;save();render()}
 };
 $('#shareBtn').onclick=function(){
-  var m=mById(S.mantra),t='I chanted '+fmt(cnt())+' '+(S.mantra==='custom'?S.custom.tr:m.n)+' today on Naam Japa Counter 🙏 '+location.href;
+  var t=t2('Take a peaceful moment for Naam Jap.','प्रभु के नाम स्मरण के लिए कुछ शांत क्षण निकालें।')+' https://naamjapcounter.online/';
   if(navigator.share){navigator.share({title:'Naam Japa Counter',text:t}).catch(function(){})}
   else if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){toast(currentLang==='hi'?'क्लिपबोर्ड पर कॉपी हो गया':'Copied to clipboard')})}
-  else{prompt('Copy:',t)}
+  else{prompt(t2('Copy:','कॉपी करें:'),t)}
 };
 var quickSetBtn=document.getElementById('settingsJumpBtn');
 if(quickSetBtn){
@@ -659,7 +672,7 @@ if($('#goal')!==DUMMY){
 /* ---------- auto speed ---------- */
 var aS=$('#autoSpeed');
 if(aS!==DUMMY){
-  aS.oninput=function(){$('#autoTxt').textContent=(+aS.value).toFixed(1)+' s / chant'};
+  aS.oninput=function(){$('#autoTxt').textContent=(+aS.value).toFixed(1)+t2(' s / chant',' सेकंड / जप')};
 }
 
 /* ---------- Better Full-Screen Focus Mode ---------- */
@@ -715,20 +728,20 @@ $$('footer [data-tab]').forEach(function(a){a.addEventListener('click',function(
 $$('footer [data-m]').forEach(function(a){a.addEventListener('click',function(){setMantra(a.dataset.m,false)})});
 
 /* mantra calculator */
-function fmtDur(sec){var h=Math.floor(sec/3600),m=Math.round((sec%3600)/60);if(m===60){h++;m=0}return (h?h+' h ':'')+m+' min'}
+function fmtDur(sec){var h=Math.floor(sec/3600),m=Math.round((sec%3600)/60);if(m===60){h++;m=0}return (h?h+t2(' h ',' घंटे '):'')+m+t2(' min',' मिनट')}
 function calc(){
   if($('#cRounds')===DUMMY)return;
   var r=+$('#cRounds').value||0,b=+$('#cBeads').value||0,s=+$('#cSec').value||0,t=+$('#cTarget').value||0;
   var per=r*b,sec=per*s,days=per>0?Math.ceil(t/per):0,end=new Date();end.setDate(end.getDate()+days);
-  $('#cOut').innerHTML='<p class="hint">Daily practice</p><div class="big">'+fmt(per)+' chants</div><p>⏱ About <strong>'+fmtDur(sec)+'</strong> per day ('+fmtDur(b*s)+' per round)</p><hr style="border:0;border-top:1px solid var(--card-b);margin:12px 0"><p class="hint">Sankalp of '+fmt(t)+' chants</p><div class="big">'+(per>0?fmt(days)+' days':'–')+'</div><p>'+(per>0?'📅 Finish around <strong>'+end.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})+'</strong> if you chant daily.':'Enter your daily malas.')+'</p>';
+  $('#cOut').innerHTML='<p class="hint">'+t2('Daily practice','दैनिक साधना')+'</p><div class="big">'+fmt(per)+t2(' chants',' जप')+'</div><p>⏱ '+t2('About ','लगभग ')+'<strong>'+fmtDur(sec)+'</strong>'+t2(' per day (',' प्रतिदिन (')+fmtDur(b*s)+t2(' per round)',' प्रति माला)')+'</p><hr style="border:0;border-top:1px solid var(--card-b);margin:12px 0"><p class="hint">'+t2('Sankalp of ','संकल्प: ')+fmt(t)+t2(' chants',' जप')+'</p><div class="big">'+(per>0?fmt(days)+t2(' days',' दिन'):'–')+'</div><p>'+(per>0?t2('📅 Finish around ','📅 संभावित पूर्णता: ')+'<strong>'+end.toLocaleDateString(t2('en-IN','hi-IN'),{day:'numeric',month:'long',year:'numeric'})+'</strong>'+t2(' if you chant daily.',' (यदि प्रतिदिन जप करें)।'):t2('Enter your daily malas.','दैनिक माला की संख्या भरें।'))+'</p>';
 }
 ['cRounds','cBeads','cSec','cTarget'].forEach(function(i){if($('#'+i)!==DUMMY)$('#'+i).oninput=calc});calc();
 
 /* Brahma muhurta */
-function ymdIn(tz,add){var d=new Date(Date.now()+add*864e5);var p=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(d).split('-');return {y:+p[0],m:+p[1],d:+p[2]}}
+function ymdIn(tz,add){var p={};new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});var d=new Date(Date.UTC(+p.year,+p.month-1,+p.day+add));return {y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate()}}
 function sunrise(lat,lon,tz,add){
   var rad=Math.PI/180,p=ymdIn(tz,add),jd0=Date.UTC(p.y,p.m-1,p.d,12)/864e5+2440587.5;
-  var n=Math.ceil(jd0-2451545+0.0008),Js=n-lon/360,Mm=(357.5291+0.98560028*Js)%360;
+  var n=Math.round(jd0-2451545+0.0008),Js=n+0.0008-lon/360,Mm=(357.5291+0.98560028*Js)%360;
   var C=1.9148*Math.sin(Mm*rad)+0.02*Math.sin(2*Mm*rad)+0.0003*Math.sin(3*Mm*rad);
   var lam=(Mm+C+180+102.9372)%360,Jt=2451545+Js+0.0053*Math.sin(Mm*rad)-0.0069*Math.sin(2*lam*rad);
   var sd=Math.sin(lam*rad)*Math.sin(23.4397*rad),cd=Math.cos(Math.asin(sd));
@@ -741,44 +754,46 @@ function bmRender(){
   if($('#bmCity')===DUMMY)return;
   var add=+$('#bmDay').value,man=$('#bmManual').value,sr,tz,label;
   var out=$('#bmOut');
-  function f(ms){return new Date(ms).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:tz})}
-  if(man){var parts=man.split(':'),d=new Date();d.setDate(d.getDate()+add);d.setHours(+parts[0],+parts[1],0,0);sr=d.getTime();tz=undefined;label='your sunrise'}
-  else if(geo){tz=undefined;sr=sunrise(geo.lat,geo.lon,undefined,add);label='your location'}
+  function f(ms){return new Date(ms).toLocaleTimeString(t2('en-IN','hi-IN'),{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:tz})}
+  if(man){var parts=man.split(':'),d=new Date();d.setDate(d.getDate()+add);d.setHours(+parts[0],+parts[1],0,0);sr=d.getTime();tz=undefined;label=t2('your sunrise','आपका सूर्योदय')}
+  else if(geo){tz=undefined;sr=sunrise(geo.lat,geo.lon,undefined,add);label=t2('your location','आपका स्थान')}
   else{var c=$('#bmCity').value.split(',');tz='Asia/Kolkata';sr=sunrise(+c[0],+c[1],tz,add);label=$('#bmCity').options[$('#bmCity').selectedIndex].text}
-  if(!sr){out.innerHTML='<p>Sunrise could not be calculated for this location. Please enter sunrise manually.</p>';return}
+  if(!sr){out.innerHTML='<p>'+t2('Sunrise could not be calculated for this location. Please enter sunrise manually.','इस स्थान के लिए सूर्योदय की गणना नहीं हो सकी। समय स्वयं भरें।')+'</p>';return}
   var s=sr-96*6e4,e=sr-48*6e4;
-  var dname=add?'Tomorrow':'Today';
-  out.innerHTML='<p class="hint">'+dname+' – '+label+'</p><div class="big">'+f(s)+' – '+f(e)+'</div><p>🌅 Brahma Muhurta window</p><hr style="border:0;border-top:1px solid var(--card-b);margin:12px 0"><p>Sunrise: <strong>'+f(sr)+'</strong></p><p class="hint">Brahma Muhurta = 96 to 48 minutes before sunrise. Timings are calculated approximations; check a local panchang for exact religious observances.</p>';
+  var dname=add?t2('Tomorrow','कल'):t2('Today','आज');
+  out.innerHTML='<p class="hint">'+dname+' – '+label+'</p><div class="big">'+f(s)+' – '+f(e)+'</div><p>🌅 '+t2('Brahma Muhurta window','ब्रह्म मुहूर्त की अवधि')+'</p><hr style="border:0;border-top:1px solid var(--card-b);margin:12px 0"><p>'+t2('Sunrise: ','सूर्योदय: ')+'<strong>'+f(sr)+'</strong></p><p class="hint">'+t2('Brahma Muhurta = 96 to 48 minutes before sunrise. Timings are calculated approximations; check a local panchang for exact religious observances.','ब्रह्म मुहूर्त सूर्योदय से ९६ से ४८ मिनट पहले होता है। ये अनुमानित समय हैं; धार्मिक अनुष्ठानों के लिए स्थानीय पंचांग देखें।')+'</p>';
 }
 $('#bmCity').onchange=function(){geo=null;bmRender()};$('#bmDay').onchange=bmRender;$('#bmManual').oninput=bmRender;
-$('#bmGeo').onclick=function(){if(!navigator.geolocation){toast('Location is not supported');return}navigator.geolocation.getCurrentPosition(function(p){geo={lat:p.coords.latitude,lon:p.coords.longitude};$('#bmManual').value='';bmRender();toast('Using your location')},function(){toast('Location permission denied')})};
+$('#bmGeo').onclick=function(){if(!navigator.geolocation){toast(t2('Location is not supported','स्थान की सुविधा उपलब्ध नहीं है'));return}navigator.geolocation.getCurrentPosition(function(p){geo={lat:p.coords.latitude,lon:p.coords.longitude};$('#bmManual').value='';bmRender();toast(t2('Using your location','आपका स्थान उपयोग हो रहा है'))},function(){toast(t2('Location permission denied','स्थान की अनुमति नहीं मिली'))})};
 bmRender();
 
 /* breathing */
-var bT=null,bPh=0,bLeft=0,names=['Inhale','Hold','Exhale','Hold'];
-function bStep(){var sec=+$('#bSec').value,br=$('#breath');
-  if(bLeft<=0){bPh=(bPh+1)%4;bLeft=sec;br.style.transitionDuration=sec+'s';if(bPh===0)br.style.transform='scale(1.45)';if(bPh===2)br.style.transform='scale(.8)'}
-  br.textContent=names[bPh]+' '+bLeft;$('#bInfo').textContent='Phase: '+names[bPh]+' ('+sec+' s each).';bLeft--;
+var bT=null,bPh=-1,bLeft=0;
+function bStep(){var sec=+$('#bSec').value,br=$('#breath'),box=$('#bMode').value==='box',names=box?['Inhale','Hold','Exhale','Hold']:['Inhale','Exhale'];
+  if(bLeft<=0){bPh=(bPh+1)%names.length;bLeft=sec;br.style.transitionDuration=sec+'s';if(names[bPh]==='Inhale')br.style.transform='scale(1.45)';if(names[bPh]==='Exhale')br.style.transform='scale(.8)';}
+  var name=names[bPh],label=currentLang==='hi'?({Inhale:'श्वास लें',Exhale:'श्वास छोड़ें',Hold:'रोकें'}[name]):name;
+  br.textContent=label+' '+bLeft;$('#bInfo').textContent=label+' ('+sec+' s)';bLeft--;
 }
-$('#bBtn').onclick=function(){var br=$('#breath');if(bT){clearInterval(bT);bT=null;br.textContent='Ready';br.style.transform='scale(1)';this.textContent='▶ Start';return}
-  bPh=3;bLeft=0;this.textContent='⏹ Stop';bStep();bT=setInterval(bStep,1000)};
+function stopBreath(){clearInterval(bT);bT=null;$('#breath').textContent=t2('Ready','तैयार');$('#breath').style.transform='scale(1)';$('#bBtn').textContent=t2('Start','शुरू करें');}
+$('#bBtn').onclick=function(){if(bT){stopBreath();return}bPh=-1;bLeft=0;this.textContent=t2('Stop','रोकें');bStep();bT=setInterval(bStep,1000)};
+$('#bMode').onchange=stopBreath;
 
 /* cards */
 function makeCells(id,key,quarter,persist,chart){
   var box=$('#'+id);var arr=chart?[]:(S.prad||[]);
-  for(var i=1;i<=108;i++){(function(i){var c=document.createElement('button');c.className='cell'+(i%27===0?' q':'');c.textContent=i;c.setAttribute('aria-label',(chart?'Number ':'Pradakshina ')+i);
+  for(var i=1;i<=108;i++){(function(i){var c=document.createElement('button');c.className='cell'+(i%27===0?' q':'');c.textContent=i;c.setAttribute('aria-label',(chart?t2('Number ','संख्या '):t2('Pradakshina ','प्रदक्षिणा '))+i);
     if(!chart&&arr.indexOf(i)>-1)c.classList.add('on');
     c.onclick=function(){if(chart){$$('#'+id+' .cell').forEach(function(x,j){x.classList.toggle('on',j<i)});return}
-      var idx=arr.indexOf(i);if(idx>-1){arr.splice(idx,1);c.classList.remove('on')}else{arr.push(i);c.classList.add('on')}S.prad=arr;save();pradTxt();if(arr.length===108){bell();toast('🛕 108 pradakshinas complete! Jai Shri Radhe');burst(18)}};
+      arr=S.prad||[];var idx=arr.indexOf(i);if(idx>-1){arr.splice(idx,1);c.classList.remove('on')}else{arr.push(i);c.classList.add('on')}S.prad=arr;save();pradTxt();if(arr.length===108){bell();toast(t2('🛕 108 pradakshinas complete! Jai Shri Radhe','🛕 १०८ प्रदक्षिणाएँ पूर्ण! जय श्री राधे'));burst(18)}};
     box.appendChild(c)})(i)}
 }
-function pradTxt(){$('#pradTxt').textContent=(S.prad||[]).length+' / 108 pradakshinas marked'}
+function pradTxt(){$('#pradTxt').textContent=(S.prad||[]).length+t2(' / 108 pradakshinas marked',' / 108 प्रदक्षिणाएँ दर्ज')}
 if($('#pradCells')!==DUMMY){makeCells('pradCells','prad',true,true,false);pradTxt()}
 if($('#chartCells')!==DUMMY){makeCells('chartCells','chart',true,false,true);var cc=$$('#chartCells .cell');var dn=['०','१','२','३','४','५','६','७','८','९'];cc.forEach(function(c,i){var n=String(i+1),dv='';for(var q=0;q<n.length;q++)dv+=dn[+n[q]];c.title=dv})}
-$('#pradReset').onclick=function(){if(confirm('Reset your pradakshina card?')){S.prad=[];$$('#pradCells .cell').forEach(function(c){c.classList.remove('on')});save();pradTxt()}};
+$('#pradReset').onclick=function(){if(confirm(t2('Reset your pradakshina card?','प्रदक्षिणा कार्ड रीसेट करें?'))){S.prad=[];$$('#pradCells .cell').forEach(function(c){c.classList.remove('on')});save();pradTxt()}};
 
 /* mantra cards */
-(function(){var box=$('#mantraCards');if(box===DUMMY)return;M.filter(function(m){return m.id!=='custom'}).forEach(function(m){var d=document.createElement('div');d.className='card mcard reveal';d.innerHTML='<h3>'+m.n+'</h3><div class="deva" lang="hi">'+m.d+'</div><p><em>'+m.t+'</em></p><p><strong>Meaning:</strong> '+m.mean+'</p><p><strong>Often chanted for:</strong> '+m.use+'</p>';var b=document.createElement('button');b.className='small-btn';b.textContent='Use in counter →';b.onclick=function(){setMantra(m.id,false);document.getElementById('counter-sec').scrollIntoView({behavior:'smooth'})};d.appendChild(b);if(m.slug){var l=document.createElement('a');l.href='/'+m.slug+'/';l.textContent='Full guide →';l.style.cssText='margin-left:12px;font-size:.88rem';d.appendChild(l)}box.appendChild(d)})})();
+(function(){var box=$('#mantraCards');if(box===DUMMY)return;M.filter(function(m){return m.id!=='custom'}).forEach(function(m){var d=document.createElement('div');d.className='card mcard reveal';d.dataset.publicMantra=m.id;d.innerHTML='<h3>'+m.n+'</h3><div class="deva" lang="hi">'+m.d+'</div><p><em>'+m.t+'</em></p><p class="mantra-meaning"><strong>Meaning:</strong> '+m.mean+'</p><p class="mantra-use"><strong>Often chanted for:</strong> '+m.use+'</p>';var b=document.createElement('button');b.className='small-btn';b.textContent='Use in counter →';b.onclick=function(){setMantra(m.id,false);document.getElementById('counter-sec').scrollIntoView({behavior:'smooth'})};d.appendChild(b);if(m.slug){var l=document.createElement('a');l.href='/'+m.slug+'/';l.textContent='Full guide →';l.style.cssText='margin-left:12px;font-size:.88rem';d.appendChild(l)}box.appendChild(d)})})();
 
 /* reveal + count-up */
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.1});
@@ -790,7 +805,7 @@ $('#yr').textContent=new Date().getFullYear();
 var pre=document.body.getAttribute('data-mantra'),h=location.hash.replace('#','');
 var init=M.some(function(m){return m.id===pre})?pre:(M.some(function(m){return m.id===h})?h:S.mantra);
 if(HAS_COUNTER){applyMalaStyle(S.malaStyle)}
-if(HAS_COUNTER||$('#mantraCards')!==DUMMY){setMantra(init,false)}
+if(HAS_COUNTER){setMantra(init,false)}
 
 /* ---------- Improved Navigation Menu (Backdrop, Accordion, Active Page) ---------- */
 var mb=document.getElementById('menuBtn'),nv=document.getElementById('mainNav');
@@ -839,7 +854,7 @@ $$('.repbox').forEach(function(box){
   var txt=box.getAttribute('data-text'),n=+box.getAttribute('data-n')||108,g=box.querySelector('.repgrid'),i;
   for(i=1;i<=n;i++){var s=document.createElement('span');s.innerHTML='<b>'+i+'</b>';s.appendChild(document.createTextNode(txt));g.appendChild(s)}
   var cp=box.querySelector('[data-act=copy]'),pr=box.querySelector('[data-act=print]');
-  if(cp)cp.onclick=function(){var all=[];for(var k=0;k<n;k++)all.push(txt);var t=all.join(' ');if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast('Copied '+n+' times')});else prompt('Copy:',t)};
+  if(cp)cp.onclick=function(){var all=[];for(var k=0;k<n;k++)all.push(txt);var t=all.join(' ');if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast(t2('Copied ','कॉपी किया: ')+n+t2(' times',' बार'))});else prompt(t2('Copy:','कॉपी करें:'),t)};
   if(pr)pr.onclick=function(){window.print()};
 });
 
@@ -849,11 +864,11 @@ if(bt){
   var rows=$$('tbody tr',bt),dd=document.getElementById('bmDate');
   function fillTable(){
     var p=ymdIn('Asia/Kolkata',1);
-    if(dd)dd.textContent=new Date(Date.UTC(p.y,p.m-1,p.d)).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+    if(dd)dd.textContent=new Date(Date.UTC(p.y,p.m-1,p.d)).toLocaleDateString(t2('en-IN','hi-IN'),{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
     rows.forEach(function(r){
       var la=+r.getAttribute('data-lat'),lo=+r.getAttribute('data-lon'),sr=sunrise(la,lo,'Asia/Kolkata',1);
       if(!sr)return;
-      function f(ms){return new Date(ms).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})}
+      function f(ms){return new Date(ms).toLocaleTimeString(t2('en-IN','hi-IN'),{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})}
       var c=r.children;c[1].textContent=f(sr-96*6e4);c[2].textContent=f(sr-48*6e4);c[3].textContent=f(sr);
     });
   }
@@ -861,7 +876,7 @@ if(bt){
 }
 
 /* ---------- Service Worker & Offline Experience ---------- */
-if('serviceWorker' in navigator&&location.protocol==='https:'){
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
   window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});
 }
 var offBar=document.createElement('div');
@@ -878,7 +893,7 @@ window.addEventListener('online',function(){syncOnlineUI();toast(currentLang==='
 syncOnlineUI();
 
 /* Full-screen tap for Zen chanting */
-document.addEventListener('pointerdown',function(e){
+document.addEventListener('click',function(e){
   if(!HAS_COUNTER)return;
   if(e.target.closest('button, a, input, select, textarea, label, .chips, .menu, nav, footer, .controls, .stat, .focus-hud')) return;
   if(document.body.classList.contains('focus')||e.target.closest('.dial')){
@@ -965,11 +980,13 @@ window.toggleChantLoop=function(){
   else{var modeSelect=document.getElementById('audioLoopMode');startChantLoop(modeSelect?modeSelect.value:'108')}
 };
 window.toggleDroneOnly=function(){
+  if(S.quiet){toast(t2('Turn off silent practice to play audio.','ऑडियो के लिए मौन साधना बंद करें।'));return;}
   if(droneActive&&!loopActive){stopDrone()}else{startDrone()}
   updateAudioUI();
 };
 
 function startChantLoop(mode){
+  if(S.quiet){toast(t2('Turn off silent practice to play audio.','ऑडियो के लिए मौन साधना बंद करें।'));return;}
   ctx();stopChantLoop();
   loopActive=true;loopCount=0;
   if(mode==='108')loopMax=108;
@@ -992,7 +1009,6 @@ function startChantLoop(mode){
 
   function loopTick(){
     if(!loopActive)return;
-    tap(null,true);
     loopCount++;
     var voiceCheck=document.getElementById('optChantVoice');
     if(voiceCheck&&voiceCheck.checked){
@@ -1040,10 +1056,7 @@ function updateAudioUI(){
 }
 
 /* ---------- Multi-Language Toggle (Default: English) ---------- */
-var currentLang='en';
-var PAGE_HI=(document.documentElement.getAttribute('lang')==='hi');
-try{var savedLang=localStorage.getItem('njs_lang');if(savedLang==='hi'||savedLang==='en')currentLang=savedLang}catch(e){}
-if(PAGE_HI)currentLang='hi';
+
 
 var T_DICT={
   hi:{
@@ -1054,7 +1067,7 @@ var T_DICT={
     swAutoNext:'♾️ अगली माला स्वतः',swTapVoice:'🗣️ हर टैप पर मंत्र',
     swVoice:'🎙️ मंत्र ध्वनि',swDrone:'🪕 ॐ तानपुरा',
     btnUndo:'↶ पूर्ववत',btnReset:'⟲ रीसेट',btnFocus:'⛶ ध्यान मोड',btnFocusExit:'✕ ध्यान मोड बंद',btnShare:'📤 शेयर',btnSettings:'⚙️ सेटिंग्स',
-    btnLoopStart:'▶ १०८ जाप लूप शुरू करें',btnLoopStop:'⏹ जाप लूप रोकें',
+    btnLoopStart:'▶ मंत्र ऑडियो शुरू करें',btnLoopStop:'⏹ जाप लूप रोकें',
     btnDroneOnly:'🪕 केवल ॐ ध्वनि',btnDroneStop:'⏹ ॐ ध्वनि रोकें',audioReady:'ऑडियो लूप तैयार है',
     lblMala:'माला डिज़ाइन',lblTheme:'थीम चुनें',lblSound:'गिनती की ध्वनि व वॉल्यूम',lblOpts:'अन्य विकल्प',btnTestBell:'🔔 घंटी सुनें',
     tabCalc:'🧮 मंत्र कैलकुलेटर',tabBm:'🌅 ब्रह्म मुहूर्त समय',tabBreath:'🌬️ प्राणायाम (श्वास)',tabPrad:'🛕 १०८ परिक्रमा कार्ड',tab108:'🔢 १ से १०८ गिनती'
@@ -1062,12 +1075,12 @@ var T_DICT={
   en:{
     langBtn:'अ / A हिंदी',subTap:'tap to chant',
     sRounds:'Rounds of 108',sPos:'In this round',sToday:'Today (all)',sLife:'Lifetime',
-    pTarget:'🎯 Sankalp (target)',pSettings:'⚙️ Settings & Mala Design',pAudio:'🎧 Audio Chanting Loop & Auto Japa',pGoal:'📅 Daily goal & streak',
+    pTarget:'🎯 Sankalp (target)',pSettings:'⚙️ Settings & Mala Design',pAudio:'Guided chanting & listening',pGoal:'📅 Daily goal & streak',
     swSound:'🔔 Sound',swBell:'🛕 108 Temple Bell',swVib:'📳 Vibration',swWake:'💡 Keep screen awake',
     swAutoNext:'♾️ Auto next mala',swTapVoice:'🗣️ Voice on tap',
     swVoice:'🎙️ Mantra voice',swDrone:'🪕 Om drone',
     btnUndo:'↶ Undo',btnReset:'⟲ Reset',btnFocus:'⛶ Focus mode',btnFocusExit:'✕ Exit focus',btnShare:'📤 Share',btnSettings:'⚙️ Settings',
-    btnLoopStart:'▶ Start 108 Chant Loop',btnLoopStop:'⏹ Stop Chant Loop',
+    btnLoopStart:'▶ Start guided audio',btnLoopStop:'⏹ Stop Chant Loop',
     btnDroneOnly:'🪕 Om drone only',btnDroneStop:'⏹ Stop Drone',audioReady:'Audio loop ready',
     lblMala:'Mala Design',lblTheme:'Counter Theme',lblSound:'Counting Sound & Volume',lblOpts:'Preferences',btnTestBell:'🔔 Test Bell',
     tabCalc:'🧮 Mantra Calculator',tabBm:'🌅 Brahma Muhurta',tabBreath:'🌬️ Sama Vritti Pranayama',tabPrad:'🛕 108 Pradakshina Card',tab108:'🔢 1 to 108 Counting'
@@ -1075,12 +1088,12 @@ var T_DICT={
 };
 
 var EXTRA_HI={
-  opt:{'27':'२७ – पाव माला','54':'५४ – आधी माला','108':'१०८ – एक पूरी माला','216':'२१६ – दो माला','540':'५४० – पाँच माला','1008':'१००८ – दस माला','custom':'अपनी संख्या…'},
-  loop:{'108':'१०८ जाप (१ माला)','540':'५४० जाप (५ माला)','1008':'१००८ जाप (१० माला)','infinite':'लगातार जाप लूप'},
+  opt:{'27':'२७ – पाव माला','54':'५४ – आधी माला','108':'१०८ – एक पूरी माला','216':'२१६ – दो माला','540':'५४० – पाँच माला','1008':'१००८ जप','custom':'अपनी संख्या…'},
+  loop:{'108':'१०८ जाप (१ माला)','540':'५४० जाप (५ माला)','1008':'१००८ जाप','infinite':'लगातार जाप लूप'},
   snd:{'bead':'लकड़ी के मनके की ध्वनि','chime':'मधुर घंटी (Chime)','bell':'छोटी मंदिर घंटी','drop':'जल बूंद (Soft Drop)','mute':'मौन (Silent)'},
   goal:'दैनिक लक्ष्य (जाप)',
   priv:'🔒 आपकी गिनती सिर्फ़ आपके इस डिवाइस के ब्राउज़र में सेव होती है। कोई खाता या सर्वर नहीं।',
-  audio:'लगातार १०८ जाप का लूप और ध्यान के लिए ॐ ध्वनि। जाप के समय स्क्रीन चालू रहती है।'
+  audio:'ऑडियो सुनें और अपना जप पूरा होने पर स्वयं गिनें। ऑडियो से व्यक्तिगत गिनती नहीं बढ़ती।'
 };
 
 function applyExtra(lang){
@@ -1093,7 +1106,7 @@ function applyExtra(lang){
   $$('.hint').forEach(function(h){
     var t0=h.getAttribute('data-en-h')||h.textContent;
     if(t0.indexOf('Your counts are saved only')!==-1) sv(h,'h',EXTRA_HI.priv);
-    else if(t0.indexOf('Continuous 108-chant loop')!==-1) sv(h,'h',EXTRA_HI.audio);
+    else if((t0.indexOf('Continuous 108-chant loop')!==-1||t0.indexOf('Listen or chant along')!==-1)) sv(h,'h',EXTRA_HI.audio);
   });
 }
 
@@ -1109,7 +1122,7 @@ function setLabelText(inputId,text){
 }
 
 var SITE_HI_EXACT={
-  'Naam Japa Counter':'नाम जप काउंटर','Counters ▾':'काउंटर ▾','Mantras ▾':'मंत्र ▾','Tools ▾':'उपकरण ▾','Guides ▾':'गाइड ▾',
+  'My Sadhana':'मेरी साधना','Naam Japa Counter':'नाम जप काउंटर','Counters ▾':'काउंटर ▾','Mantras ▾':'मंत्र ▾','Tools ▾':'उपकरण ▾','Guides ▾':'गाइड ▾',
   'Blog':'ब्लॉग','Contact':'संपर्क','Contact Us':'संपर्क करें','About Us':'हमारे बारे में','Privacy Policy':'गोपनीयता नीति','Terms & Conditions':'नियम व शर्तें',
   'Company':'जानकारी','Mantras':'मंत्र','Tools':'उपकरण','Guides':'गाइड',
   'Japa Counter Online':'ऑनलाइन जप काउंटर','Mantra Counter Online':'ऑनलाइन मंत्र काउंटर','Mala Counter / Digital Mala':'डिजिटल माला काउंटर',
@@ -1139,6 +1152,7 @@ function applySiteLanguage(lang){
   var hi=(lang==='hi');
   document.documentElement.setAttribute('lang',hi?'hi':'en');
   document.body.classList.toggle('lang-hi',hi);
+  if(window.NJSLocale)return;
   var selectors=['header nav a','header nav button','footer a','footer .fh','.hero .badge','.hero h1','.hero .cta-row a','.hero-stats span','.pagehero h1','section h2','section h3','.btn'];
   document.querySelectorAll(selectors.join(',')).forEach(function(el){
     if(el.id==='langBtn'||el.id==='themeBtn'||el.id==='menuBtn'||el.id==='undoBtn'||el.id==='resetBtn'||el.id==='focusBtn'||el.id==='shareBtn'||el.id==='chantLoopBtn'||el.id==='ambientDroneBtn'||el.id==='settingsJumpBtn'||el.id==='testBellBtn')return;
@@ -1149,6 +1163,15 @@ function applySiteLanguage(lang){
   });
 }
 
+function applyBlogLanguage(lang){
+  if(window.NJSLocale)return;
+  var hi=lang==='hi';
+  document.querySelectorAll('[data-blog-en][data-blog-hi]').forEach(function(el){el.textContent=el.getAttribute(hi?'data-blog-hi':'data-blog-en');});
+  document.querySelectorAll('[data-blog-alt-en][data-blog-alt-hi]').forEach(function(el){el.setAttribute('alt',el.getAttribute(hi?'data-blog-alt-hi':'data-blog-alt-en'));});
+  var main=document.querySelector('main');if(main&&main.querySelector('[data-blog-en]')&&location.pathname.indexOf('/blog/')===0){main.setAttribute('lang',hi?'hi':'en-IN');}
+  var notice=document.getElementById('blogLanguageNotice');if(notice)notice.hidden=!hi;
+  var search=document.getElementById('v3BlogSearch');if(search)search.dispatchEvent(new Event('input'));
+}
 function applyLanguage(lang){
   currentLang=lang;
   try{localStorage.setItem('njs_lang',lang)}catch(e){}
@@ -1192,9 +1215,10 @@ function applyLanguage(lang){
 
   applyExtra(lang);
   applySiteLanguage(lang);
+  applyBlogLanguage(lang);
   updateAudioUI();
   syncOnlineUI();
-  if(HAS_COUNTER) render();
+  if(HAS_COUNTER) render(); if(typeof localizeExtras==='function')localizeExtras();
 
   $$('.tab').forEach(function(tb){
     var dt=tb.getAttribute('data-t');
@@ -1204,16 +1228,157 @@ function applyLanguage(lang){
     else if(dt==='t-prad')tb.textContent=t.tabPrad;
     else if(dt==='t-108')tb.textContent=t.tab108;
   });
+  if(window.NJSLocale)window.NJSLocale.apply(lang);
+  // UI labels that depend on live state must render after the language has changed.
+  calc();bmRender();if(typeof fillTable==='function'&&bt)fillTable();if($('#pradCells')!==DUMMY)pradTxt();
+  if($('#bBtn')!==DUMMY){$('#bBtn').textContent=bT?t2('Stop','रोकें'):t2('Start','शुरू करें');if(!bT)$('#breath').textContent=t2('Ready','तैयार');}
+  if($('#autoSpeed')!==DUMMY)$('#autoTxt').textContent=(+$('#autoSpeed').value).toFixed(1)+t2(' s / chant',' सेकंड / जप');
+  $$('.card[data-public-mantra]').forEach(function(card){var m=mById(card.dataset.publicMantra);card.querySelector('h3').textContent=labelFor(m.id);[['.mantra-meaning','Meaning:','अर्थ:',m.mean],['.mantra-use','Often chanted for:','सामान्य जप का उद्देश्य:',m.use]].forEach(function(x){var el=card.querySelector(x[0]);if(el){var b=document.createElement('strong');b.textContent=t2(x[1],x[2]);el.replaceChildren(b,document.createTextNode(' '+tx(x[3])));}});var b=card.querySelector('button');if(b)b.textContent=t2('Use in counter →','काउंटर में उपयोग करें →');var a=card.querySelector('a');if(a)a.textContent=t2('Full guide →','पूरी मार्गदर्शिका →');});
+  ['v3WrittenMantra'].forEach(function(id){var e=document.getElementById(id);if(e)fillMantraSelect(e)});
+  if(typeof window.NJSRefreshWritten==='function')window.NJSRefreshWritten();
+  if(document.getElementById('v3BlogSearch'))document.getElementById('v3BlogSearch').dispatchEvent(new Event('input'));
 }
+
 
 document.addEventListener('click',function(e){
   var b=e.target.closest('#langBtn');
   if(b){
     var next=(currentLang==='en')?'hi':'en';
+    if(PAGE_HI&&next==='en'){try{localStorage.setItem('njs_lang','en')}catch(e){}location.assign('/');return;}
     applyLanguage(next);
     toast(next==='hi'?'भाषा बदलकर हिंदी कर दी गई है 🙏':'Switched to English');
   }
 });
 
+/* ---------- v2: private Sadhana companion ---------- */
+var NAME_HI={radha:'राधा नाम',ram:'राम नाम',shiva:'ॐ नमः शिवाय',hare:'हरे कृष्ण',krishna:'कृष्ण मंत्र',ganesh:'गणेश मंत्र',hanuman:'हनुमान मंत्र',gayatri:'गायत्री मंत्र',mrityunjaya:'महामृत्युंजय',om:'ॐ',mani:'ॐ मणि पद्मे हूँ',wahe:'वाहेगुरु',custom:'अपना मंत्र',"sitaram":"सीता राम","narayana":"ॐ नमो नारायणाय","durga":"जय माता दी","lakshmi":"श्री महालक्ष्मी नमः","saraswati":"जय माँ सरस्वती","shani":"ॐ शनैश्चराय नमः","sai":"ॐ साईं राम","navkar":"नवकार पंच नमस्कार","radhakrishna":"राधा कृष्ण","samb":"साम्ब सदाशिव"};
+var extrasReady=false;
+function make(tag,text,cls){var n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
+function addButton(parent,en,hi,fn,primary){var b=make('button',t2(en,hi),'small-btn'+(primary?' primary-glow':''));b.type='button';b.dataset.en=en;b.dataset.hi=hi;b.onclick=fn;parent.appendChild(b);return b;}
+function bilingual(n,en,hi){n.dataset.en=en;n.dataset.hi=hi;n.textContent=t2(en,hi);return n;}
+function appendText(parent,tag,en,hi,cls){var n=bilingual(make(tag,undefined,cls),en,hi);parent.appendChild(n);return n;}
+function labelFor(id){return id.indexOf('custom:')===0?id.slice(7):id==='custom'?S.custom.tr:(currentLang==='hi'?NAME_HI[id]||id:mById(id).n);}
+function historyTotal(id){return Object.values(S.history[id]||{}).reduce(function(a,b){return a+b},0);}
+function safeNum(v){return Number.isSafeInteger(v)&&v>=0;}
+function positive(v){return Number.isSafeInteger(v)&&v>0&&v<=1000000000;}
+function dayKey(k){return /^\d{4}-\d{2}-\d{2}$/.test(k)&&!isNaN(Date.parse(k));}
+function idKey(k){return M.some(function(m){return m.id===k})||(k.indexOf('custom:')===0&&k.length<=207);}
+function object(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
+function checkedMap(x,keyCheck,valueCheck){if(!object(x))throw Error('Invalid backup map');var result={};Object.keys(x).forEach(function(k){if(!keyCheck(k)||!valueCheck(x[k]))throw Error('Invalid backup record');Object.defineProperty(result,k,{value:x[k],writable:true,enumerable:true,configurable:true})});return result;}
+function backup(){syncLedger();var a=document.createElement('a');var u=URL.createObjectURL(new Blob([JSON.stringify({format:'naamjap-backup',version:2,created:new Date().toISOString(),state:S},null,2)],{type:'application/json'}));a.href=u;a.download='naamjap-backup-'+today()+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(u)},1000);}
+function validatedBackup(data){
+  var o=data&&data.format==='naamjap-backup'&&data.version===2?data.state:data;
+  if(!object(o)||!safeNum(o.life)||!object(o.counts)||!object(o.days))throw Error('Invalid backup');
+  var n=JSON.parse(JSON.stringify(S));
+  n.counts=checkedMap(o.counts,idKey,safeNum);n.days=checkedMap(o.days,dayKey,safeNum);n.life=o.life;
+  if(Object.values(n.days).reduce(function(a,b){return a+b},0)>n.life||Object.values(n.counts).reduce(function(a,b){return a+b},0)>n.life)throw Error('Totals do not match');
+  n.history={};Object.keys(checkedMap(o.history||{},idKey,object)).forEach(function(k){n.history[k]=checkedMap(o.history[k],dayKey,safeNum)});
+  n.undoDays=checkedMap(o.undoDays||{},idKey,function(a){return Array.isArray(a)&&a.every(function(x){return object(x)&&dayKey(x.day)&&positive(x.n)})});
+  Object.keys(n.undoDays).forEach(function(k){var a=n.undoDays[k];if(a.reduce(function(sum,x){return sum+x.n},0)>(n.counts[k]||0)||a.some(function(x){return x.n>((n.history[k]||{})[x.day]||0)||x.n>(n.days[x.day]||0)}))throw Error('Invalid undo history')});
+  n.written=checkedMap(o.written||{},idKey,function(v){return object(v)&&Object.keys(v).every(function(k){return dayKey(k)&&safeNum(v[k])})});
+  n.journal=checkedMap(o.journal||{},dayKey,function(v){return typeof v==='string'&&v.length<=5000});
+  n.plans=Array.isArray(o.plans)?o.plans.filter(function(x){return object(x)&&typeof x.id==='string'&&idKey(x.mantra)&&positive(x.target)&&safeNum(x.baseline)&&dayKey(x.start)&&positive(x.days)&&['active','paused','complete'].includes(x.status)&&safeNum(x.saved||0)}).map(function(x){return {id:x.id.slice(0,100),mantra:x.mantra,target:x.target,baseline:x.baseline,start:x.start,days:x.days,status:x.status,saved:x.saved||0}}):[];
+  ['sound','malaBell','vib','wake','autoNextMala','tapVoice','quiet','large','hideCount','devanagariDigits','showRemaining'].forEach(function(k){if(typeof o[k]==='boolean')n[k]=o[k]});
+  ['target','goal'].forEach(function(k){if(positive(o[k]))n[k]=o[k]});
+  if(typeof o.volume==='number'&&o.volume>=0&&o.volume<=1)n.volume=o.volume;
+  if(['dark','light','ivory','forest','vrindavan'].includes(o.theme))n.theme=o.theme;
+  if(Object.prototype.hasOwnProperty.call(MALA_STYLES,o.malaStyle))n.malaStyle=o.malaStyle;
+  if(['bead','chime','bell','drop','mute'].includes(o.soundType))n.soundType=o.soundType;
+  if(M.some(function(m){return m.id===o.mantra}))n.mantra=o.mantra;
+  if(object(o.custom)&&typeof o.custom.tr==='string'&&o.custom.tr.length<=200)n.custom={tr:o.custom.tr,deva:typeof o.custom.deva==='string'?o.custom.deva.slice(0,200):''};
+  n.customKey=typeof o.customKey==='string'&&idKey(o.customKey)?o.customKey:'custom';
+  n.prad=Array.isArray(o.prad)?o.prad.filter(function(x){return Number.isInteger(x)&&x>=1&&x<=108}):[];
+  n.fav=Array.isArray(o.fav)?o.fav.filter(function(x){return M.some(function(m){return m.id===x})}).slice(0,M.length):[];
+  n.practiceView=['mala','naam','minimal'].includes(o.practiceView)?o.practiceView:'mala';
+  n.intention=typeof o.intention==='string'?o.intention.slice(0,160):'';
+  return n;
+}
+function restore(input){var file=input.files[0];if(!file)return;if(file.size>20*1024*1024){toast(t2('Backup file is too large.','बैकअप फ़ाइल बहुत बड़ी है।'));return}file.text().then(function(raw){var n=validatedBackup(JSON.parse(raw));if(!confirm(t2('Replace all local practice data with this backup? Export your current data first.','सारा स्थानीय रिकॉर्ड इस बैकअप से बदलें? पहले वर्तमान रिकॉर्ड डाउनलोड करें।')))return;var previous=S;S=n;save();if(storageFailed){S=previous;toast(t2('Storage unavailable. Restore not saved.','स्टोरेज उपलब्ध नहीं है।'));return}location.reload()}).catch(function(){toast(t2('Invalid or unsupported backup. Your data was not changed.','अमान्य बैकअप। आपका रिकॉर्ड नहीं बदला गया।'))}).finally(function(){input.value=''})}
+function downloadCSV(){syncLedger();var rows=['date,total_jap'];Object.keys(S.days).sort().forEach(function(k){rows.push(k+','+S.days[k])});var a=make('a');var u=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.href=u;a.download='naamjap-daily-history.csv';a.click();setTimeout(function(){URL.revokeObjectURL(u)},1000)}
+function addBackupControls(parent){var row=make('div',undefined,'row v2-actions');parent.appendChild(row);addButton(row,'Download backup','बैकअप डाउनलोड',backup,true);addButton(row,'Daily history CSV','दैनिक रिकॉर्ड CSV',downloadCSV);var file=make('input');file.type='file';file.accept='.json,application/json';file.hidden=true;file.onchange=function(){restore(file)};row.appendChild(file);addButton(row,'Restore backup','बैकअप वापस लाएँ',function(){file.click()});appendText(parent,'p','Backup files contain your private practice history and journal. Store them safely. Restoring replaces local data.','बैकअप में आपका निजी जप रिकॉर्ड और डायरी है। इसे सुरक्षित रखें। वापस लाने पर स्थानीय रिकॉर्ड बदल जाएगा।','hint');}
+function applyPreferences(){document.body.classList.toggle('quiet-jap',!!S.quiet);document.body.classList.toggle('large-jap',!!S.large);document.body.classList.toggle('hide-jap-count',!!S.hideCount);if(S.quiet&&loopActive)stopChantLoop();if(S.quiet&&droneActive)stopDrone(true);}
+function planProgress(plan){return Math.min(plan.target,Math.max(0,(plan.saved||0)+(plan.status==='active'?historyTotal(plan.mantra)-plan.baseline:0)));}
+function newPlan(mantra,target,days){syncLedger();S.plans.push({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),mantra:mantra,target:target,days:days,start:today(),baseline:historyTotal(mantra),saved:0,status:'active'});save();}
+function renderDashboard(){var root=document.getElementById('sadhanaDashboard');if(!root)return;
+  var stat=document.getElementById('v2Stats');stat.replaceChildren();[[t2('Today','आज'),S.days[today()]||0],[t2('Lifetime','आजीवन'),S.life],[t2('Days of practice','साधना के दिन'),Object.values(S.days).filter(function(n){return n>0}).length],[t2('Written Jap (separate)','लिखित जप (अलग)'),Object.values(S.written).reduce(function(a,v){return a+Object.values(v).reduce(function(x,y){return x+y},0)},0)]].forEach(function(x){var d=make('div',undefined,'stat');d.append(make('b',fmt(x[1])),make('span',x[0]));stat.appendChild(d)});
+  var hist=document.getElementById('v2History');hist.replaceChildren();var ids=Object.keys(S.history);if(!ids.length)hist.append(make('p',t2('New mantra-specific records appear here after your first Jap.','नए मंत्र का रिकॉर्ड पहले जप के बाद दिखेगा।'),'hint'));ids.sort(function(a,b){return historyTotal(b)-historyTotal(a)}).forEach(function(id){var d=make('div',undefined,'v2-line');d.append(make('span',labelFor(id)),make('strong',fmt(historyTotal(id))));hist.append(d)});
+  var legacy=Math.max(0,S.life-ids.reduce(function(a,k){return a+historyTotal(k)},0));document.getElementById('v2Legacy').textContent=legacy?t2('Previous lifetime repetitions (not attributed to a mantra): ','पुराने कुल जप (मंत्र अलग से दर्ज नहीं): ')+fmt(legacy):'';
+  var month=document.getElementById('v2Month');if(!month.value)month.value=today().slice(0,7);var cal=document.getElementById('v2Calendar');cal.replaceChildren();var parts=month.value.split('-').map(Number),d=new Date(parts[0],parts[1]-1,1),num=new Date(parts[0],parts[1],0).getDate();for(var i=0;i<d.getDay();i++)cal.append(make('span',''));for(var j=1;j<=num;j++){var k=month.value+'-'+String(j).padStart(2,'0'),n=S.days[k]||0,cell=make('div',undefined,'v2-day'+(n?' practiced':''));cell.append(make('b',j),make('small',n?fmt(n):'·'));cell.setAttribute('aria-label',k+': '+fmt(n)+' '+t2('repetitions','जप'));cal.append(cell)};
+  var plans=document.getElementById('v2Plans');plans.replaceChildren();if(!S.plans.length)plans.append(make('p',t2('No Sankalp yet. Begin whenever you feel ready.','अभी कोई संकल्प नहीं। जब मन करे, शुरू करें।'),'hint'));S.plans.forEach(function(plan){var d=make('div',undefined,'v2-plan'),v=planProgress(plan),remaining=plan.target-v;d.append(make('h3',labelFor(plan.mantra)),make('p',fmt(v)+' / '+fmt(plan.target)+' · '+t2('Started ','शुरू ')+plan.start));var prog=make('progress');prog.max=plan.target;prog.value=v;prog.setAttribute('aria-label',t2('Sankalp progress','संकल्प प्रगति'));d.append(prog);var end=new Date(plan.start+'T12:00:00');end.setDate(end.getDate()+plan.days-1);var left=Math.max(1,Math.ceil((end-new Date(today()+'T12:00:00'))/86400000)+1);d.append(make('p',t2('Remaining: ','शेष: ')+fmt(remaining)+' · '+t2('Suggested per day: ','प्रतिदिन सुझाव: ')+fmt(Math.ceil(remaining/left))+' · '+t2('Planned end: ','निर्धारित अंत: ')+ymd(end),'hint'));var row=make('div',undefined,'row');d.append(row);
+    if(plan.status==='active'){addButton(row,'Pause','विराम',function(){plan.saved=planProgress(plan);plan.status='paused';save();renderDashboard()});if(v===plan.target)addButton(row,'Mark complete','पूर्ण करें',function(){plan.saved=v;plan.status='complete';save();renderDashboard()},true)}else if(plan.status==='paused'){addButton(row,'Resume','फिर शुरू करें',function(){plan.baseline=historyTotal(plan.mantra);plan.status='active';save();renderDashboard()})}else row.append(make('strong',t2('Completed with gratitude','कृतज्ञता के साथ पूर्ण')));
+    addButton(row,'Remove plan','संकल्प हटाएँ',function(){if(confirm(t2('Remove this plan? Jap history is kept.','यह संकल्प हटाएँ? जप रिकॉर्ड सुरक्षित रहेगा।'))){S.plans=S.plans.filter(function(p){return p.id!==plan.id});save();renderDashboard()}});plans.append(d)});
+  var journal=document.getElementById('v2Journal'),date=document.getElementById('v2JournalDate');if(!date.value)date.value=today();if(document.activeElement!==journal)journal.value=S.journal[date.value]||'';
+  var count=document.getElementById('v2WrittenCount'),select=document.getElementById('v2WrittenMantra');if(count&&select)count.textContent=fmt((S.written[select.value]||{})[today()]||0)+' / 108';
+}
+function fillMantraSelect(select){var prev=select.value;select.replaceChildren();M.filter(function(m){return m.id!=='custom'}).forEach(function(m){var o=make('option',labelFor(m.id));o.value=m.id;select.append(o)});if(prev)select.value=prev;else if(S.mantra!=='custom')select.value=S.mantra;}
+var reflections=[['Let the sacred name be remembered with love, not hurry.','प्रभु के नाम का स्मरण प्रेम से करें, जल्दबाज़ी से नहीं।'],['A quiet moment of remembrance is worth making time for.','नाम स्मरण के लिए कुछ शांत क्षण निकालें।'],['Begin again whenever you wish. Your practice is your own.','जब मन करे फिर शुरू करें। आपकी साधना आपकी अपनी है।'],['Keep your attention on the name, not on the number.','ध्यान नाम पर रखें, संख्या पर नहीं।'],['Take a breath and return gently to your chosen name.','सहज होकर अपने प्रिय नाम का स्मरण करें।'],['Make a little space for gratitude today.','आज कृतज्ञता के लिए थोड़ा समय निकालें।'],['A simple practice can become a peaceful daily habit.','सरल साधना एक शांत दैनिक आदत बन सकती है।']];
+function localizeExtras(){if(!extrasReady)return;$$('[data-en][data-hi]').forEach(function(n){n.textContent=t2(n.dataset.en,n.dataset.hi)});$$('.chip').forEach(function(n){n.textContent=labelFor(n.dataset.id);n.setAttribute('aria-label',labelFor(n.dataset.id))});$$('[data-mala-opt]').forEach(function(n){var st=MALA_STYLES[n.dataset.malaOpt];var dot=n.querySelector('.swatch-dot');if(st){n.replaceChildren();if(dot)n.append(dot);n.append(document.createTextNode(t2(st.label,st.hi)))}});var day=reflections[new Date().getDay()],r=document.getElementById('dailyReflection');if(r)r.textContent=t2(day[0],day[1]);['v2PlanMantra','v2ManualMantra','v2WrittenMantra'].forEach(function(id){var e=document.getElementById(id);if(e)fillMantraSelect(e)});var themes={dark:['Temple','मंदिर'],light:['Dawn','प्रभात'],vrindavan:['Vrindavan','वृंदावन'],forest:['Forest','वन'],ivory:['Ivory','हल्का']};$$('[data-theme-opt]').forEach(function(n){var v=themes[n.dataset.themeOpt],dot=n.querySelector('.swatch-dot');if(v){n.replaceChildren();if(dot)n.append(dot);n.append(document.createTextNode(t2(v[0],v[1])))}});var f=document.getElementById('v2Fav');if(f)f.textContent=(S.fav.includes(S.mantra)?'★ ':'☆ ')+t2('Favourite','पसंदीदा');renderDashboard();}
+function updateExtras(){if(!extrasReady)return;var fav=document.getElementById('v2Fav');if(fav){fav.textContent=(S.fav.includes(S.mantra)?'★ ':'☆ ')+t2('Favourite','पसंदीदा');fav.setAttribute('aria-pressed',String(S.fav.includes(S.mantra)));$$('.chip').forEach(function(c){c.classList.toggle('favourite',S.fav.includes(c.dataset.id))})}renderDashboard();}
+function setupExtras(){extrasReady=true;
+  var w=make('p',t2('Local storage is unavailable. Download a backup before leaving.','स्थानीय स्टोरेज उपलब्ध नहीं है। जाने से पहले बैकअप डाउनलोड करें।'),'v2-warning');w.id='storageWarning';w.setAttribute('role','alert');w.hidden=!storageFailed;var main=document.querySelector('main');if(main)main.prepend(w);
+  if(HAS_COUNTER){var actions=make('div',undefined,'v2-quick row');var dial=document.querySelector('.dial');dial.after(actions);addButton(actions,'My Sadhana','मेरी साधना',function(){location.href='/my-sadhana/'});var fav=addButton(actions,'Favourite','पसंदीदा',function(){S.fav=S.fav.includes(S.mantra)?S.fav.filter(function(x){return x!==S.mantra}):S.fav.concat(S.mantra);save();updateExtras()});fav.id='v2Fav';
+    var extras=make('div',undefined,'v2-prefs');var panel=document.querySelector('#settingsPanel .settings-box');if(panel){panel.append(extras);[['quiet','Silent practice','मौन साधना'],['large','Large controls','बड़े बटन'],['hideCount','Hide count during Jap','जप में गिनती छिपाएँ']].forEach(function(x){var l=make('label',undefined,'sw');var input=make('input');input.type='checkbox';input.checked=!!S[x[0]];input.onchange=function(){S[x[0]]=input.checked;applyPreferences();save();render()};l.append(input,bilingual(make('span'),x[1],x[2]));extras.append(l)})}
+    var settings=document.getElementById('settingsPanel');if(settings){var detail=make('details',undefined,'v2-fold');detail.append(bilingual(make('summary'),'Mala, sound and accessibility settings','माला, ध्वनि और अन्य सेटिंग्स'));settings.parentNode.insertBefore(detail,settings);detail.append(settings);var jump=document.getElementById('settingsJumpBtn');if(jump)jump.onclick=function(){detail.open=true;detail.scrollIntoView({block:'center',behavior:'smooth'})};}
+    var audio=document.getElementById('audioLoopMode');if(audio){var box=audio.closest('.audio-player-box').parentNode;var detail=make('details',undefined,'v2-fold');detail.append(bilingual(make('summary'),'Guided audio and listening','मंत्र ऑडियो और श्रवण'));box.parentNode.insertBefore(detail,box);detail.append(box)}
+    var tips=make('div',undefined,'v2-local-note');appendText(tips,'p','Your history stays on this device. Back up before switching phones or clearing browser data.','रिकॉर्ड इसी डिवाइस पर है। फ़ोन बदलने या ब्राउज़र डेटा हटाने से पहले बैकअप लें।','hint');addButton(tips,'Download backup','बैकअप डाउनलोड',backup);document.querySelector('.controls').append(tips);
+  }
+  var root=document.getElementById('sadhanaDashboard');if(root){var month=document.getElementById('v2Month');month.onchange=renderDashboard;
+    document.getElementById('v2ManualForm').onsubmit=function(e){e.preventDefault();var n=+document.getElementById('v2ManualCount').value,id=document.getElementById('v2ManualMantra').value;if(!positive(n))return;syncLedger();countRecord(id,n);save();renderDashboard();this.reset();toast(t2('Practice added.','जप जोड़ दिया गया।'))};
+    var f=document.getElementById('v2PlanForm');f.onsubmit=function(e){e.preventDefault();var n=+document.getElementById('v2PlanTarget').value,days=+document.getElementById('v2PlanDays').value,id=document.getElementById('v2PlanMantra').value;if(!positive(n)||!positive(days)||days>36500)return;newPlan(id,n,days);renderDashboard();toast(t2('Sankalp saved.','संकल्प सुरक्षित।'))};
+    var q=new URLSearchParams(location.search);if(positive(+q.get('target')))document.getElementById('v2PlanTarget').value=q.get('target');if(positive(+q.get('days')))document.getElementById('v2PlanDays').value=Math.min(36500,+q.get('days'));
+    var journal=document.getElementById('v2Journal'),date=document.getElementById('v2JournalDate');date.onchange=renderDashboard;document.getElementById('v2JournalSave').onclick=function(){if(!dayKey(date.value))return;syncLedger();if(journal.value.trim())S.journal[date.value]=journal.value.slice(0,5000);else delete S.journal[date.value];save();toast(t2('Reflection saved locally.','विचार सुरक्षित।'))};
+    var ws=document.getElementById('v2WrittenMantra'),wi=document.getElementById('v2WrittenInput');ws.onchange=function(){wi.value='';renderDashboard();document.getElementById('v2WrittenHint').textContent=mById(ws.value).d+' / '+mById(ws.value).t};document.getElementById('v2WrittenForm').onsubmit=function(e){e.preventDefault();var m=mById(ws.value),normalize=function(v){return v.normalize('NFC').trim().toLowerCase().replace(/[\s।,•॥]+/g,'')},v=normalize(wi.value);if(!v||![m.d,m.t,m.say].some(function(x){return x&&normalize(x)===v})){toast(t2('Write the selected name or its displayed transliteration.','चुना हुआ नाम या उसका लिप्यंतरण लिखें।'));return}syncLedger();var id=ws.value,k=today();S.written[id]=S.written[id]||{};S.written[id][k]=(S.written[id][k]||0)+1;save();wi.value='';renderDashboard();wi.focus()};
+    addBackupControls(document.getElementById('v2Backup'));addButton(document.getElementById('v2Backup'),'Erase local practice data','स्थानीय रिकॉर्ड मिटाएँ',function(){if(confirm(t2('Permanently delete all Jap history, plans, written Jap and journal from this browser?','इस ब्राउज़र से सभी जप, संकल्प, लिखित जप और डायरी हमेशा के लिए मिटाएँ?'))){try{localStorage.removeItem(KEY);localStorage.removeItem('njs_altar_v1');location.reload()}catch(e){toast(t2('Unable to erase local storage.','रिकॉर्ड मिटाया नहीं जा सका।'))}}});
+  }
+  if($('#cTarget')!==DUMMY){var b=addButton($('#cOut').parentNode,'Save as Sankalp','संकल्प बनाएँ',function(){var n=+$('#cTarget').value,per=+$('#cRounds').value*+$('#cBeads').value;if(positive(n)&&per>0&&Number.isFinite(per))location.href='/my-sadhana/?target='+n+'&days='+Math.max(1,Math.ceil(n/per))+'#sankalp'});b.style.marginTop='12px';}
+  applyPreferences();localizeExtras();updateExtras();if(root){document.getElementById('v2WrittenMantra').onchange();renderDashboard()}
+  window.addEventListener('storage',function(e){if(e.key===KEY&&e.newValue){syncLedger();if(HAS_COUNTER)render();renderDashboard()}});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){syncLedger();if(HAS_COUNTER)render();renderDashboard()}});
+  var link=document.getElementById('v2Install');if(link){var deferred=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;link.hidden=false});link.onclick=function(){if(deferred){deferred.prompt();deferred=null;link.hidden=true}};}
+}
+setupExtras();
+
+/* ---------- 2.1: optional personal practice controls, local-only altar ---------- */
+function refreshPracticeView(){
+  var text=document.getElementById('v21NaamText');if(!text)return;
+  var m=mById(S.mantra);text.textContent=S.mantra==='custom'?(S.custom.deva||S.custom.tr):(m.d||m.t);
+  document.body.dataset.practiceView=['naam','minimal'].includes(S.practiceView)?S.practiceView:'mala';
+}
+function setupPractice21(){
+  if(!HAS_COUNTER)return;
+  var chips=document.getElementById('chips'),dial=document.querySelector('.dial');if(!chips||!dial)return;
+  var searchRow=make('div',undefined,'v21-search');var label=make('label');label.htmlFor='v21MantraSearch';bilingual(label,'Find a Naam or mantra','नाम या मंत्र खोजें');
+  var search=make('input');search.id='v21MantraSearch';search.type='search';search.autocomplete='off';search.maxLength=100;searchRow.append(label,search);
+  var favOnly=make('input');favOnly.type='checkbox';var fl=make('label',undefined,'sw');fl.append(favOnly,bilingual(make('span'),'Favourites only','केवल पसंदीदा'));searchRow.append(fl);
+  var results=make('p',undefined,'hint');results.setAttribute('role','status');searchRow.append(results);chips.before(searchRow);
+  function filter(){var q=search.value.normalize('NFC').trim().toLowerCase(),n=0;$$('.chip',chips).forEach(function(c){var m=mById(c.dataset.id),hay=[m.n,m.d,m.t,NAME_HI[m.id]||'',m.id==='custom'?S.custom.tr:''].join(' ').normalize('NFC').toLowerCase();var match=(!q||hay.includes(q))&&(!favOnly.checked||S.fav.includes(m.id));c.hidden=!match;if(match)n++});results.textContent=n?'':t2('No matching mantras. Clear the search or favourites filter.','कोई मंत्र नहीं मिला। खोज या पसंदीदा फ़िल्टर हटाएँ।');}
+  search.addEventListener('input',filter);favOnly.addEventListener('change',filter);var fav=document.getElementById('v2Fav');if(fav)fav.addEventListener('click',filter);
+  var name=make('span',undefined,'v21-naam-text');name.id='v21NaamText';name.setAttribute('lang','hi');document.getElementById('tapBtn').prepend(name);
+  var box=make('details',undefined,'v2-fold v21-personal');box.append(bilingual(make('summary'),'Personal practice & altar','व्यक्तिगत साधना और इष्ट दर्शन'));dial.before(box);
+  var label2=make('label');label2.htmlFor='v21View';bilingual(label2,'Counting view','जप का दृश्य');var view=make('select');view.id='v21View';[['mala','Mala beads','माला के मनके'],['naam','Sacred name','पवित्र नाम'],['minimal','Minimal counter','सरल काउंटर']].forEach(function(x){var o=bilingual(make('option'),x[1],x[2]);o.value=x[0];view.append(o)});view.value=['naam','minimal'].includes(S.practiceView)?S.practiceView:'mala';view.onchange=function(){S.practiceView=view.value;syncLedger();save();refreshPracticeView()};box.append(label2,view);
+  var iLabel=make('label');iLabel.htmlFor='v21Intention';bilingual(iLabel,'Private intention (optional)','निजी संकल्प भावना (वैकल्पिक)');var intention=make('input');intention.id='v21Intention';intention.maxLength=160;intention.value=S.intention||'';box.append(iLabel,intention);addButton(box,'Save intention','भावना सुरक्षित करें',function(){syncLedger();S.intention=intention.value.trim().slice(0,160);save();showIntention();toast(t2('Intention saved on this device.','भावना इस डिवाइस में सुरक्षित है।'))});
+  var intentDisplay=make('p',undefined,'v21-intention hint');dial.before(intentDisplay);function showIntention(){intentDisplay.textContent=S.intention||'';intentDisplay.hidden=!S.intention}showIntention();
+  var altarKey='njs_altar_v1',image=make('img',undefined,'v21-altar');image.alt=t2('Your personal devotional image','आपका व्यक्तिगत भक्ति चित्र');image.hidden=true;dial.before(image);
+  function showImage(src){if(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src||'')&&src.length<=350000){image.src=src;image.hidden=false}else{image.removeAttribute('src');image.hidden=true}}
+  try{showImage(localStorage.getItem(altarKey))}catch(e){}
+  var fileLabel=make('label');fileLabel.htmlFor='v21AltarFile';bilingual(fileLabel,'Your own deity or Guru image (optional)','अपना इष्ट या गुरु चित्र (वैकल्पिक)');var file=make('input');file.id='v21AltarFile';file.type='file';file.accept='image/jpeg,image/png,image/webp';box.append(fileLabel,file);
+  file.onchange=function(){var f=file.files[0];if(!f)return;if(f.size>8*1024*1024||!['image/jpeg','image/png','image/webp'].includes(f.type)){toast(t2('Choose a JPG, PNG or WebP up to 8 MB.','8 MB तक JPG, PNG या WebP चुनें।'));file.value='';return}var u=URL.createObjectURL(f),im=new Image();im.onload=function(){try{var scale=Math.min(1,480/Math.max(im.width,im.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(im.width*scale));canvas.height=Math.max(1,Math.round(im.height*scale));var g=canvas.getContext('2d');g.fillStyle='#fff8ed';g.fillRect(0,0,canvas.width,canvas.height);g.drawImage(im,0,0,canvas.width,canvas.height);var src=canvas.toDataURL('image/jpeg',.75);if(src.length>350000)throw Error('Large image');localStorage.setItem(altarKey,src);showImage(src);toast(t2('Image saved privately on this device.','चित्र इस डिवाइस पर निजी रूप से सुरक्षित है।'))}catch(e){toast(t2('Unable to save image. Check local storage.','चित्र सुरक्षित नहीं हुआ।'))}finally{URL.revokeObjectURL(u);file.value=''}};im.onerror=function(){URL.revokeObjectURL(u);file.value='';toast(t2('Cannot read this image.','यह चित्र नहीं खुल सका।'))};im.src=u};
+  addButton(box,'Remove image','चित्र हटाएँ',function(){try{localStorage.removeItem(altarKey);showImage(null)}catch(e){toast(t2('Unable to remove image.','चित्र हटाया नहीं जा सका।'))}});appendText(box,'p','Images remain in this browser and are not included in history backups. Use only your own or licensed images.','चित्र इसी ब्राउज़र में रहते हैं और रिकॉर्ड बैकअप में शामिल नहीं होते। अपने या अनुमति प्राप्त चित्र का उपयोग करें।','hint');
+  var timer=make('div',undefined,'v21-timer row');dial.after(timer);var tl=bilingual(make('span'),'Practice timer','साधना समय');var display=make('output','00:00');display.id='v21Timer';timer.append(tl,display);var elapsed=0,started=null;
+  function clock(){var sec=Math.floor((elapsed+(started===null?0:performance.now()-started))/1000);display.textContent=[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(function(n){return String(n).padStart(2,'0')}).join(':');}
+  function pause(){if(started!==null){elapsed+=performance.now()-started;started=null;}clock();bilingual(toggle,'Start / resume','शुरू / जारी रखें');}
+  var toggle=addButton(timer,'Start / resume','शुरू / जारी रखें',function(){if(started!==null){pause()}else{started=performance.now();bilingual(toggle,'Pause','रोकें');clock()}});addButton(timer,'Reset timer','समय रीसेट',function(){pause();elapsed=0;clock()});setInterval(clock,1000);document.addEventListener('visibilitychange',function(){if(document.hidden)pause()});clock();
+  refreshPracticeView();filter();
+}
+setupPractice21();
+
+// v3 standalone written practice shares the v1 ledger and backup format.
+(function(){var root=document.getElementById('v3Written');if(!root)return;var ws=document.getElementById('v3WrittenMantra'),wi=document.getElementById('v3WrittenInput'),hint=document.getElementById('v3WrittenHint'),total=document.getElementById('v3WrittenTotal'),status=document.getElementById('v3WrittenStatus');
+fillMantraSelect(ws);if(!ws.value)ws.value='radha';
+function show(){syncLedger();var m=mById(ws.value);hint.textContent=m.d+' / '+m.t;var values=S.written[ws.value]||{};total.textContent=t2('Today: ','आज: ')+fmt(values[today()]||0)+' · '+t2('Written lifetime: ','अब तक लिखित जप: ')+fmt(Object.values(values).reduce(function(a,b){return a+b},0));}
+window.NJSRefreshWritten=show;ws.onchange=function(){wi.value='';status.textContent='';show()};document.getElementById('v3WrittenForm').onsubmit=function(e){e.preventDefault();var m=mById(ws.value),norm=function(v){return v.normalize('NFC').trim().toLowerCase().replace(/[\s।,•॥]+/g,'')};var value=norm(wi.value);if(!value||![m.d,m.t,m.say].some(function(v){return v&&norm(v)===value})){status.textContent=t2('Please write the complete selected name or transliteration.','पूरा चुना हुआ नाम या लिप्यंतरण लिखें।');return}syncLedger();var key=today(),id=ws.value;S.written[id]=S.written[id]||{};var old=S.written[id][key]||0;if(!Number.isSafeInteger(old+1)){status.textContent=t2('Count limit reached','गिनती की सीमा पूरी हुई');return}S.written[id][key]=old+1;save();if(storageFailed){S.written[id][key]=old;status.textContent=t2('Storage unavailable. Entry not saved.','स्टोरेज उपलब्ध नहीं है। जप सुरक्षित नहीं हुआ।');return}wi.value='';status.textContent=t2('Written Jap saved.','लिखित जप सुरक्षित।');show();wi.focus()};window.addEventListener('storage',function(e){if(e.key===KEY)show()});document.addEventListener('visibilitychange',function(){if(!document.hidden)show()});show();})();
+(function(){if(!HAS_COUNTER)return;var box=document.querySelector('.v21-personal');if(!box)return;var note=make('p',undefined,'hint');note.id='v3RemainingNote';document.querySelector('.dial').after(note);[['showRemaining','Show remaining repetitions','शेष जप दिखाएँ'],['devanagariDigits','Use Hindi numerals (१२३)','हिंदी अंक (१२३)']].forEach(function(x){var l=make('label',undefined,'sw'),c=make('input');c.type='checkbox';c.checked=!!S[x[0]];c.onchange=function(){syncLedger();S[x[0]]=c.checked;save();render()};l.append(c,bilingual(make('span'),x[1],x[2]));box.append(l)});render()})();
+
 setTimeout(function(){applyLanguage(currentLang)},10);
+window.addEventListener('storage',function(e){if(e.key==='njs_lang'&&(e.newValue==='en'||e.newValue==='hi')&&e.newValue!==currentLang){if(PAGE_HI&&e.newValue==='en'){location.assign('/');return;}applyLanguage(e.newValue);}});
 })();
