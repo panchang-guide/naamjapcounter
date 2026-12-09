@@ -1,0 +1,10 @@
+NAAM JAP COUNTER 2.2 — DEVOTIONAL IMAGE RELEASE
+Based on version 2.1 competitor upgrade.
+
+Added 44 original symbolic illustrations (1200 × 630) in WebP and 44 matching JPEG social sharing previews. Artwork includes temple arches, diya, prayer beads, lotus, bansuri, peacock feather, bow, trishul, gada, calendars, notebooks and other topic-related motifs. These are illustrations, not photographs or deity portraits. Public-domain image sources were located, but download attempts failed; no externally hosted or unverified artwork was bundled.
+
+44 pages have individual covers; 36 existing linked blog cards have matching thumbnails. All 14 blog articles have covers. Legal pages, Contact and 404 were left free of new illustrations. Counter and tool controls remain ahead of the illustrations; the homepage image is in Daily Bhakti. Images are hidden in focus and print modes. All artwork is local and carries no embedded text. See assets/devotional/README.txt for inventory.
+
+WebP image total: approximately 993 KB (44 assets), max single WebP: approximately 28 KB. Each embedded image has explicit width and height, lazy loading, async decoding and appropriate alternative text; linked-card decorative images have empty alt text. Updated page-specific Open Graph and Twitter preview metadata and applicable Article, WebApplication and CollectionPage image schema. Cache revision njs-v9; four core WebP images precached, other art cached on demand. Social JPEG images are not loaded in the normal page body.
+
+Validation: 48 HTML pages, 134 parseable JSON-LD blocks, 80 image placements, 88 decoded new image files, zero missing internal file paths, duplicate IDs or asset dimension errors. Existing visible text, non-JSON-LD inline scripts, app.js and sitemap.xml preserved. JavaScript syntax checks passed for app.js and sw.js. No live deployment or real-browser/real-device rendering, social crawler or offline test was performed for this image release. Existing v2.1 limitations remain. Stage and verify before production. The original website ZIP and v2.1 ZIP are unchanged.

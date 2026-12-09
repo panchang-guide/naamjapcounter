@@ -1,14 +1,18 @@
-NAAMJAPCOUNTER.ONLINE – DEPLOY NOTES
-1. Upload EVERYTHING in this folder to your web root (public_html / htdocs). Keep folder names as they are.
-2. Hosting: works on any static host (Hostinger, GoDaddy cPanel, Netlify, Cloudflare Pages, Vercel, GitHub Pages).
-   - Apache/cPanel: .htaccess is included (HTTPS + www redirect, caching, gzip, 404).
-   - Netlify / Cloudflare Pages: _headers is included.
-3. Enable SSL (HTTPS) – required for the offline/app features.
-4. After going live: add the site to Google Search Console and Bing Webmaster Tools and submit
-   https://naamjapcounter.online/sitemap.xml
-5. Test: https://pagespeed.web.dev and https://search.google.com/test/rich-results
+NAAMJAPCOUNTER.ONLINE | RELEASE 2.1 (static assets v8)
+1. Back up the deployed site and the original repository before replacing files.
+2. Extract the archive. Upload the CONTENTS of naamjapcounter-main/ to your existing web root, keeping directory names and CNAME unchanged. Do not publish the outer release notes or test files if present.
+3. Works with static hosting (GitHub Pages, Cloudflare Pages, Netlify, Apache/cPanel). The source ZIP does not contain .htaccess; configure HTTPS and redirects at your host as needed. _headers is supplied for hosts that support it.
+4. Use HTTPS. Publish app.js, style.css, HTML, and sw.js together. Existing service workers may retain the old app until all old tabs are closed; reopen once the new worker activates. Do not force a reload during chanting. Purge host cache as appropriate.
+5. Keep the same domain, scheme and browser profile if you want the existing njs_v1 localStorage records to remain available. Export a backup before clearing browser data. Never clear users' local storage as part of deployment.
+6. Test the live homepage, Hindi page, specific mantra pages, My Sadhana, 108/109 transitions, audio exclusion, backup/restore, offline loading, and mobile devices before announcing the update.
+7. GTM-T65ZXB5H was present in the original website. Automatic GTM requests and Google Fonts requests are disabled in this release for devotional privacy. This will affect existing analytics. Do not reactivate tracking without a privacy/consent review.
+8. The existing sitemap is expanded with eight public guides. My Sadhana is a noindex private interface, not a search landing page. Re-submit sitemap.xml in Google Search Console after verifying deployment.
+9. Browser-generated speech is retained, not human-recorded audio. Cloud sync, native apps and push reminders require further development and appropriate infrastructure.
 
-v6 NOTES
-- Ads (AdSense) not added yet, by design. Add after traffic starts; keep ads away from the tap button.
-- New pages: /hi/ (Hindi), /om-mantra-counter/, /om-mani-padme-hum-counter/, /waheguru-simran-counter/.
-- Re-submit sitemap.xml in Search Console after upload.
+10. Test the new mantra search, favourite filter, three counting views, local image upload/removal, private intention backup and temporary practice timer. Altar images are not included in backups. Verify new article pages and reciprocal language links.
+
+Version 2.2: See IMAGE-UPGRADE.txt for local illustrations and image validation. Stage before deployment.
+
+Version 3.0: Deploy assets/app.js?v=10, assets/style.css?v=10, assets/tools-v3.js?v=1, sw.js and all pages together. New cache njs-v10. New pages are cached after visits; the essential tools are pre-cached. Stage and verify new mantra IDs, existing counters and written ledger, countdown, Hindi numerals, search, timer, worksheets and calendar. Back up first; keep njs_v1 and njs_altar_v1 intact. Review religious content and confirm date references. Submit sitemap after deployment. See release notes for limitations.
+
+Version 3.1: All 41 blog posts now have English default HTML. The 22 previously Hindi posts retain their original Hindi content in local translation attributes; the existing language toggle switches the content, FAQs, image alt text and relevant blog cards. The other 19 original English posts remain English and show a browser-translation notice when Hindi is selected. No external translation service has been added. Test the toggle in staging, including the saved language preference and offline page revisits. Deploy app.js?v=11, tools-v3.js?v=2 and sw.js (cache njs-v11) together with all HTML pages. The URLs, sitemap entries and user counter storage keys are retained.

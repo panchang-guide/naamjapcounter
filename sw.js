@@ -1,49 +1,78 @@
-const V='njs-v5';
+const V='njs-v12';
 const SHELL=[
-  '/',
-  '/hi/',
-  '/radha-naam-jap-counter/',
-  '/ram-naam-jap-counter/',
-  '/om-namah-shivaya-counter/',
-  '/hanuman-mantra-counter/',
-  '/gayatri-mantra-counter/',
-  '/hare-krishna-counter/',
-  '/waheguru-simran-counter/',
-  '/brahma-muhurta-time/',
-  '/mantra-calculator/',
-  '/108-pradakshina-card/',
-  '/sama-vritti-pranayama/',
-  '/assets/style.css?v=4',
-  '/assets/app.js?v=4',
-  '/assets/lotus-64.png',
-  '/favicon.svg',
-  '/manifest.webmanifest'
+  "/",
+  "/my-sadhana/",
+  "/1-to-108-counting/",
+  "/108-japa-counter-online/",
+  "/108-pradakshina-card/",
+  "/about/",
+  "/blog/ekadashi-vrat-naam-jap/",
+  "/blog/hanuman-jayanti-hanuman-mantra-jap/",
+  "/blog/",
+  "/blog/1-lakh-naam-jap-plan/",
+  "/blog/1-crore-naam-jap-plan/",
+  "/blog/likhit-naam-jap-guide/",
+  "/blog/digital-mala-vs-physical-mala/",
+  "/blog/naam-jap-backup-guide/",
+  "/blog/missed-naam-jap-sankalp/",
+  "/blog/radha-naam-108-counting/",
+  "/blog/ek-lakh-naam-jap-kaise-kare/",
+
+  "/blog/kartik-maas-naam-jap/",
+  "/blog/maha-shivaratri-om-namah-shivaya-jap/",
+  "/blog/radha-ashtami-radha-naam-jap/",
+  "/blog/ram-navami-ram-naam-jap/",
+  "/brahma-muhurta-time/",
+  "/chanting-counter-online/",
+  "/contact/",
+  "/gayatri-mantra-counter/",
+  "/hanuman-mantra-counter/",
+  "/hare-krishna-counter/",
+  "/hi/",
+  "/how-to-do-naam-jap/",
+  "/jaap-counter-online/",
+  "/japa-mala-108-beads-meaning/",
+  "/japa-mala-counter-online/",
+  "/maha-mrityunjaya-mantra-counter/",
+  "/mantra-calculator/",
+  "/mantra-counter-online/",
+  "/naam-japa-counter-app/",
+  "/om-gam-ganapataye-namaha-counter/",
+  "/om-mani-padme-hum-counter/",
+  "/om-mantra-counter/",
+  "/om-namah-shivaya-counter/",
+  "/privacy-policy/",
+  "/radha-naam-jap-counter/",
+  "/radha-rani-ke-naam/",
+  "/ram-naam-jap-counter/",
+  "/sama-vritti-pranayama/",
+  "/terms-and-conditions/",
+  "/waheguru-simran-counter/",
+  "/assets/style.css?v=11",
+  "/assets/app.js?v=12",
+  "/assets/locale.js?v=1",
+  "/assets/locale-hi.js",
+  "/assets/tools-v3.js?v=3",
+  "/likhit-naam-jap/",
+  "/meditation-timer/",
+  "/mantra-library/",
+  "/festival-calendar-2027/",
+  "/daily-bhagavad-gita/",
+  "/naam-jap-worksheets/",
+  "/assets/lotus-64.png",
+  "/assets/devotional/naam-jap-home.webp",
+  "/assets/devotional/naam-jap-hindi.webp",
+  "/assets/devotional/my-sadhana.webp",
+  "/assets/devotional/blog.webp",
+
+  "/assets/icon-192.png",
+  "/assets/icon-512.png",
+  "/assets/icon-512-maskable.png",
+  "/favicon.svg",
+  "/favicon.ico",
+  "/manifest.webmanifest",
+  "/apple-touch-icon.png"
 ];
-self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL).catch(()=>{})).then(()=>self.skipWaiting()));
-});
-self.addEventListener('activate',e=>{
-  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
-});
-self.addEventListener('fetch',e=>{
-  const r=e.request;
-  if(r.method!=='GET'||new URL(r.url).origin!==location.origin) return;
-  const u=new URL(r.url);
-  // Stale-while-revalidate for static assets (instant load offline & on 3G)
-  if(u.pathname.startsWith('/assets/')||u.pathname.endsWith('.svg')||u.pathname.endsWith('.png')||u.pathname.endsWith('.webmanifest')){
-    e.respondWith(
-      caches.match(r).then(cached=>{
-        const net=fetch(r).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res}).catch(()=>cached);
-        return cached||net;
-      })
-    );
-    return;
-  }
-  // Network-first with cache fallback for HTML pages
-  e.respondWith(
-    fetch(r).then(res=>{
-      if(res&&res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}
-      return res;
-    }).catch(()=>caches.match(r).then(m=>m||caches.match('/')))
-  );
-});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('njs-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin)return;if(u.pathname==='/assets/locale-hi.js'){e.respondWith(fetch(r,{cache:'no-cache'}).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp));}return res;}).catch(()=>caches.match(r)));return;}const asset=u.pathname.startsWith('/assets/')||/\.(svg|png|ico|webmanifest)$/.test(u.pathname);if(asset){e.respondWith(caches.match(r).then(hit=>hit||fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp));}return res;})));return;}if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp));}return res;}).catch(()=>caches.match(r).then(hit=>hit||caches.match(u.pathname)).then(hit=>hit||new Response('Offline. Open a previously saved page or reconnect.',{status:503,headers:{'Content-Type':'text/plain'}}))));}});
