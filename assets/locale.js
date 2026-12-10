@@ -47,7 +47,7 @@ function apply(lang){
  const btn=document.getElementById('langBtn');if(btn){btn.textContent=hi?'English':'हिंदी';btn.setAttribute('aria-label',hi?'अंग्रेज़ी में बदलें':'Switch to Hindi');btn.setAttribute('lang',hi?'en':'hi');}
  let note=document.getElementById('njsLocaleNotice');
  if(hi&&missing.size){
-  if(!note){note=document.createElement('p');note.id='njsLocaleNotice';note.className='locale-notice';note.setAttribute('role','status');note.setAttribute('lang','hi');note.setAttribute('translate','no');const main=document.querySelector('main');if(main)main.prepend(note);}
+  if(!note){note=document.createElement('p');note.id='njsLocaleNotice';note.className='locale-notice';note.setAttribute('role','status');note.setAttribute('lang','hi');note.setAttribute('translate','no');const main=document.querySelector('main');if(main){const counter=main.querySelector('#counter-sec');if(counter)counter.after(note);else main.prepend(note);}}
   note.textContent='इस पृष्ठ का कुछ हिंदी अनुवाद अभी बाकी है। शेष अंग्रेज़ी सामग्री के लिए ब्राउज़र का अनुवाद विकल्प उपयोग कर सकते हैं।';note.hidden=false;
  }else if(note)note.hidden=true;
  document.dispatchEvent(new CustomEvent('njs:language',{detail:{language,missing:missing.size}}));
