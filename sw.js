@@ -1,4 +1,4 @@
-const V='njs-v12';
+const V='njs-v13';
 const SHELL=[
   "/",
   "/my-sadhana/",
@@ -48,9 +48,9 @@ const SHELL=[
   "/sama-vritti-pranayama/",
   "/terms-and-conditions/",
   "/waheguru-simran-counter/",
-  "/assets/style.css?v=11",
-  "/assets/app.js?v=12",
-  "/assets/locale.js?v=1",
+  "/assets/style.css?v=13",
+  "/assets/app.js?v=13",
+  "/assets/locale.js?v=2",
   "/assets/locale-hi.js",
   "/assets/tools-v3.js?v=3",
   "/likhit-naam-jap/",
