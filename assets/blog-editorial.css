@@ -1,0 +1,13 @@
+/* Blog editorial layer: scoped to the article pages. */
+.article .blog-intro{font-size:1.12rem;line-height:1.8;margin:1.25rem 0 1.1rem;font-weight:500}
+.article .blog-contents{border:1px solid currentColor;border-radius:12px;padding:.85rem 1.15rem;margin:1.1rem 0 1.5rem;opacity:.94}
+.article .blog-contents summary{cursor:pointer;font-weight:700}
+.article .blog-contents ul{margin:.8rem 0 .2rem;padding-left:1.3rem;columns:2;column-gap:1.5rem}
+.article .blog-contents li{break-inside:avoid;margin:.25rem 0}
+.article .blog-expanded h2{scroll-margin-top:95px;margin-top:1.85rem}
+.article .blog-expanded p{line-height:1.8}
+.article .blog-guide-figure{margin:1.6rem 0 1.8rem}
+.article .blog-guide-figure img{display:block;width:100%;height:auto;border-radius:14px}
+.article .blog-guide-figure figcaption{font-size:.88rem;line-height:1.5;margin:.55rem 0;opacity:.82}
+.article [hidden]{display:none!important}
+@media(max-width:680px){.article .blog-contents ul{columns:1}.article .blog-intro{font-size:1.04rem}.article .blog-guide-figure{margin:1.2rem 0}}
