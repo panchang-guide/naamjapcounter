@@ -1,4 +1,4 @@
-const V='njs-v13';
+const V='njs-v15';
 const SHELL=[
   "/",
   "/my-sadhana/",
@@ -49,6 +49,7 @@ const SHELL=[
   "/terms-and-conditions/",
   "/waheguru-simran-counter/",
   "/assets/style.css?v=13",
+  "/assets/blog-editorial.css?v=1",
   "/assets/app.js?v=13",
   "/assets/locale.js?v=2",
   "/assets/locale-hi.js",
